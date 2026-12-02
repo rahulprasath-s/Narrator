@@ -26,6 +26,14 @@ Click **Play Today’s Brief** to listen to the day's ready summaries in rank or
 
 Use **Reading status** to mark a story as Read, Not yet, Not interested, or In progress. Narrator saves that choice to Notion. Edits made in Notion appear when you return to Narrator or on its next 30-second check while the tab is visible. The Notion connection needs permission to update content.
 
+## Email News
+
+Open **Email News** to see up to eight matching newsletters from the last 14 days in your Gmail inbox. Narrator checks only the configured senders and filters shared addresses such as LinkedIn by newsletter identity. It reads via IMAP without marking messages as read and skips duplicate messages and identical bodies within each fetch.
+
+Each newsletter has its own **Generate brief** button. NVIDIA NIM receives the text of that newsletter when you click. The brief keeps substantive AI developments, explains their practical implications, and preserves useful details and caveats. It leaves out ads, unrelated stories, and passing AI mentions. Rich issues get a fuller brief, while sparse issues stay short. Use **Generate audio** below the brief to listen locally with Luna or Hugo.
+
+Gmail and NVIDIA credentials stay in the local `.env` file. An opened Email News view keeps its generated briefs available in memory so you can reopen them during that visit without another NVIDIA request.
+
 ## Free, local neural speech
 
 Listening uses **Luna** and **Hugo** from [KittenTTS Nano](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8), a compact fifteen-million-parameter model running on the Python server's CPU. Preview either voice before listening. The browser plays a generated recording, so voice selection works consistently across Chrome and Safari.
