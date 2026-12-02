@@ -17,6 +17,7 @@ import {
   Headphones,
   Layers3,
   LoaderCircle,
+  Mail,
   Menu,
   Newspaper,
   Play,
@@ -35,6 +36,7 @@ import { useSpeech } from "./useSpeech.js";
 import HighlightedScript from "./HighlightedScript.jsx";
 import Player from "./Player.jsx";
 import NewsView from "./NewsView.jsx";
+import EmailNewsView from "./EmailNewsView.jsx";
 
 const activeStates = ["queued", "processing"];
 const formatDate = (date) =>
@@ -399,6 +401,18 @@ export default function App() {
             <Newspaper size={18} />
             AI Brief
           </button>
+          <button
+            type="button"
+            className={`nav-item ${view === "email" ? "active" : ""}`}
+            aria-current={view === "email" ? "page" : undefined}
+            onClick={() => {
+              setView("email");
+              setMobileNav(false);
+            }}
+          >
+            <Mail size={18} aria-hidden="true" />
+            Email News
+          </button>
         </nav>
         <div className="sidebar-divider" />
         <div className="recent-label">
@@ -464,7 +478,9 @@ export default function App() {
                 ? "The studio"
                 : view === "news"
                   ? "AI Brief"
-                  : "Your library"}
+                  : view === "email"
+                    ? "Email News"
+                    : "Your library"}
             </strong>
           </div>
           <div className="topbar-actions">
@@ -869,6 +885,8 @@ export default function App() {
             </>
           ) : view === "news" ? (
             <NewsView />
+          ) : view === "email" ? (
+            <EmailNewsView />
           ) : (
             <section className="library-view">
               <div className="eyebrow">GOOD IDEAS, WITHIN REACH</div>
