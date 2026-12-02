@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 import hashlib
+import imaplib
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from pdf_parser import extract_pdf_text
 from notion_news import get_news_for_date, update_reading_status
+from email_news import GmailConfigurationError, NimConfigurationError, fetch_newsletters, summarize_newsletters
 from prompts import SCRIPT_INSTRUCTIONS
 from translator import generate_script
 from kitten_speech import KittenAudioJobs, installed_voices
@@ -171,9 +173,19 @@ class ReadingStatusInput(BaseModel):
     status: Literal["READ", "NOT YET", "NOT INTERESTED", "In Progress"]
 
 
+class NewsletterFetchInput(BaseModel):
+    limit: int = Field(default=3, ge=1, le=8)
+
+
+class NewsletterSummaryInput(BaseModel):
+    selected: list[int] = Field(min_length=1, max_length=8)
+
+
 def create_app(manager=None, speech_manager=None):
     jobs = manager or JobManager()
     audio_jobs = speech_manager or KittenAudioJobs()
+    newsletter_batches = {}
+    newsletter_lock = RLock()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -204,6 +216,52 @@ def create_app(manager=None, speech_manager=None):
         if not value or not re.fullmatch(r"[a-zA-Z0-9-]{16,80}", value):
             raise HTTPException(400, "Please refresh the studio to start a session.")
         return value
+
+    @app.post("/api/email/newsletters")
+    def email_newsletters(payload: NewsletterFetchInput, x_narrator_session: str = Header(default="")):
+        session = session_id(x_narrator_session)
+        try:
+            newsletters = fetch_newsletters(payload.limit)
+        except GmailConfigurationError as error:
+            raise HTTPException(503, str(error)) from error
+        except TimeoutError as error:
+            raise HTTPException(504, "Gmail took too long to respond. Try again.") from error
+        except (imaplib.IMAP4.error, OSError, RuntimeError) as error:
+            raise HTTPException(502, "Couldn’t fetch newsletters from Gmail. Try again.") from error
+
+        batch_id = uuid.uuid4().hex
+        with newsletter_lock:
+            newsletter_batches.pop(session, None)
+            if len(newsletter_batches) >= 16:
+                del newsletter_batches[next(iter(newsletter_batches))]
+            newsletter_batches[session] = (batch_id, newsletters)
+        return {"id": batch_id, "newsletters": [
+            {"index": index, "sender": item["sender"], "subject": item["subject"]}
+            for index, item in enumerate(newsletters)
+        ]}
+
+    @app.post("/api/email/newsletters/{batch_id}/summary")
+    def email_summary(batch_id: str, payload: NewsletterSummaryInput, x_narrator_session: str = Header(default="")):
+        session = session_id(x_narrator_session)
+        with newsletter_lock:
+            batch = newsletter_batches.get(session)
+        if not batch or batch[0] != batch_id:
+            raise HTTPException(404, "Fetch newsletters again to create a brief.")
+        newsletters = batch[1]
+        selected = sorted(set(payload.selected))
+        if any(index < 0 or index >= len(newsletters) for index in selected):
+            raise HTTPException(400, "Select newsletters from the current batch.")
+        try:
+            script = summarize_newsletters([newsletters[index] for index in selected])
+        except NimConfigurationError as error:
+            raise HTTPException(503, str(error)) from error
+        except TimeoutError as error:
+            raise HTTPException(504, str(error)) from error
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        except RuntimeError as error:
+            raise HTTPException(502, str(error)) from error
+        return {"script": script}
 
     @app.get("/api/status")
     def status():
