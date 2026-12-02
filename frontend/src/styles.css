@@ -1556,6 +1556,43 @@ textarea::placeholder {
   color: var(--ink);
   font: inherit;
 }
+.email-news-sources {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+}
+.email-news-sources > li {
+  padding: 14px 18px;
+}
+.email-news-sources > li + li {
+  border-top: 1px solid var(--line);
+}
+.email-news-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.email-news-subject {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.email-news-subject h2 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.email-news-subject p {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.email-news-row > button {
+  flex-shrink: 0;
+}
+.email-news-brief,
+.email-news-sources .error-banner {
+  margin-top: 14px;
+}
 .news-table {
   border-collapse: collapse;
   width: 100%;

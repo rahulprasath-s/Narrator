@@ -22,12 +22,15 @@ export async function api(path, options = {}) {
       "The studio couldn’t read the server response. Check that the Python API is running.",
     );
   }
-  if (!response.ok)
-    throw new Error(
+  if (!response.ok) {
+    const error = new Error(
       typeof data.detail === "string"
         ? data.detail
         : "Please check the document and settings, then try again.",
     );
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
