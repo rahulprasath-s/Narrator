@@ -71,6 +71,8 @@ export default function NewsView() {
     stories.find((story) => story.id === selectedId) ||
     stories.find(summaryReady) ||
     stories[0];
+  const previousStory = adjacentBriefStory(stories, selected?.id, -1);
+  const nextStory = adjacentBriefStory(stories, selected?.id, 1);
   const playable = !loading && !failure && summaryReady(selected);
   const text = playable ? selected.summary : "";
   const speech = useSpeech(text, {
@@ -537,6 +539,29 @@ export default function NewsView() {
                   )}
                 </div>
               )}
+              <nav
+                className="news-story-nav"
+                aria-label="Browse Notion stories"
+              >
+                <button
+                  type="button"
+                  className="new-button"
+                  disabled={!previousStory}
+                  onClick={() => selectStory(previousStory.id)}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  Previous story
+                </button>
+                <button
+                  type="button"
+                  className="new-button"
+                  disabled={!nextStory}
+                  onClick={() => selectStory(nextStory.id)}
+                >
+                  Next story
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </nav>
             </section>
           )}
           <p className="news-footnote">

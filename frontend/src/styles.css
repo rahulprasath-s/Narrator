@@ -1728,6 +1728,13 @@ textarea::placeholder {
 .news-reader-player {
   padding: 0 29px 25px;
 }
+.news-story-nav {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
 .news-reader-player > p {
   border-top: 1px solid var(--line);
   padding: 15px 0;
