@@ -4,7 +4,7 @@
 
 Narrator turns demanding writing and saved AI news summaries into a focused reading and listening experience. Bring a philosophical passage, an academic paper, or a daily news brief, then follow it at your own pace.
 
-The aim is clarity without losing the thinking behind an idea. Narrator asks Claude to preserve arguments, qualifications, and important distinctions while replacing unnecessary jargon with everyday language and concrete examples. The result is written for spoken delivery, with shorter sentences and natural transitions.
+The aim is clarity without losing the thinking behind an idea. Narrator uses NVIDIA NIM to preserve arguments, qualifications, and important distinctions while replacing unnecessary jargon with everyday language and concrete examples. The result is written for spoken delivery, with shorter sentences and natural transitions.
 
 ## From documents to understanding
 
@@ -12,13 +12,15 @@ Upload a text-based PDF to begin translation automatically, or paste a passage d
 
 The React studio brings the original text, spoken translation, and playback controls into one quiet workspace. Longer documents are translated in sections, and failed translation jobs can resume from completed sections. Translations can be copied or downloaded to keep.
 
+Studio rewrites send the extracted PDF text or pasted passage to NVIDIA NIM. Studio and Email News use `NVIDIA_API_KEY` from the local `.env`, or `NVIDIA_NIM_API_KEY` if set. The optional `NVIDIA_STUDIO_MODEL` and `NVIDIA_EMAIL_MODEL` settings override the model for each feature separately.
+
 PDF cleanup is heuristic, and generated explanations can make mistakes. Scanned PDFs require OCR, which this version does not provide. The original source remains the reference for checking an interpretation.
 
 ## Your daily AI brief
 
 Narrator connects to the Notion database populated by [AI-Daily-Brief](https://github.com/rahulprasath-s/AI-Daily-Brief). Choose a date to browse its ranked stories in a table, inspect summary and reading statuses, and open the original articles.
 
-Select a story to read its saved summary and listen to it. Article extraction and summarization happen in AI-Daily-Brief; Narrator reads the results without sending those summaries to Claude again. Stories with pending, failed, or unavailable summaries retain their status rather than being presented as finished briefings.
+Select a story to read its saved summary and listen to it. Article extraction and summarization happen in AI-Daily-Brief. Narrator reads the saved results directly from Notion. Stories with pending, failed, or unavailable summaries retain their status rather than being presented as finished briefings.
 
 Use **Previous story** and **Next story** at the bottom of the story panel to browse every Notion entry for the selected date in table order, including stories without a ready summary. The buttons disable at the start and end of the list. Choosing another story stops the current playback.
 
@@ -47,6 +49,6 @@ Open a spoken script or a saved news summary, choose a voice, and click **Genera
 - A draggable word-position bar and forward/back controls that seek within the same recording.
 - Adjustable playback speed without regenerating speech.
 
-The approximately twenty-five-megabyte model is downloaded once and cached locally in an ignored model directory. Speech inference is free and runs offline after that download, without a speech API key, GPU, or PyTorch. Word timings are predictions for listening navigation, not forced alignment. Document rewriting still uses the configured Claude API and its credits.
+The approximately twenty-five-megabyte model is downloaded once and cached locally in an ignored model directory. Speech inference is free and runs offline after that download, without a speech API key, GPU, or PyTorch. Word timings are predictions for listening navigation, not forced alignment.
 
 The downloaded model remains cached between sessions. Uploaded documents, translations, and generated recordings are held temporarily in memory on the Python server, not stored as a permanent library. Download translations you want to retain.
