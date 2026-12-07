@@ -20,7 +20,9 @@ Narrator connects to the Notion database populated by [AI-Daily-Brief](https://g
 
 Select a story to read its saved summary and listen to it. Article extraction and summarization happen in AI-Daily-Brief; Narrator reads the results without sending those summaries to Claude again. Stories with pending, failed, or unavailable summaries retain their status rather than being presented as finished briefings.
 
-Click **Play Today’s Brief** to listen to the day's ready summaries in rank order. Narrator generates one recording at a time with your selected voice and advances when each story ends. Use **Previous story**, **Next story**, or **Stop brief** to control the queue. If a recording fails, retry it in the player or skip to the next story.
+Use **Previous story** and **Next story** at the bottom of the story panel to browse every Notion entry for the selected date in table order, including stories without a ready summary. The buttons disable at the start and end of the list. Choosing another story stops the current playback.
+
+Click **Play Today’s Brief** to listen to the day's ready summaries in rank order. Narrator generates one recording at a time with your selected voice and advances when each story ends. The queue controls let you skip between ready summaries or stop the brief. If a recording fails, retry it in the player or skip to the next story.
 
 **Resume brief** continues from the saved story and word in the same browser. Progress is saved separately for each date. To resume an older brief after reloading, select its date first. An edited summary starts at its first word, and finishing a brief clears that day's progress.
 
