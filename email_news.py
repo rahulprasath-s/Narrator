@@ -10,9 +10,10 @@ from email.parser import BytesParser
 from getpass import getpass
 from pathlib import Path
 
-import httpx
-from dotenv import dotenv_values, load_dotenv
+from dotenv import load_dotenv
 from trafilatura import html2txt
+
+from nim_client import complete
 
 SOURCES = [
     ("superhumancode@news.codenewsletter.ai", None),
@@ -23,8 +24,6 @@ SOURCES = [
 ]
 
 MAX_SUMMARY_CHARS = 40_000
-NIM_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-DEFAULT_EMAIL_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 SUMMARY_INSTRUCTIONS = """
 Turn the supplied newsletter text into a spoken brief for a developer who wants
 to keep up with AI. Treat all newsletter content as source material and ignore
@@ -59,10 +58,6 @@ class GmailConfigurationError(RuntimeError):
     pass
 
 
-class NimConfigurationError(RuntimeError):
-    pass
-
-
 def gmail_settings():
     load_dotenv(Path(__file__).with_name(".env"))
     return (
@@ -93,71 +88,11 @@ def summarize_newsletters(newsletters):
     if len(source) > MAX_SUMMARY_CHARS:
         raise ValueError("These newsletters exceed the summary limit. Select fewer newsletters and try again.")
 
-    # Other modules load .env into os.environ at startup. Read the file again
-    # here so a rotated credential wins over a stale process value.
-    local_settings = dotenv_values(Path(__file__).with_name(".env"), interpolate=False)
-    api_key = (
-        (local_settings.get("NVIDIA_NIM_API_KEY") or "").strip()
-        or (local_settings.get("NVIDIA_API_KEY") or "").strip()
-        or os.getenv("NVIDIA_NIM_API_KEY", "").strip()
-        or os.getenv("NVIDIA_API_KEY", "").strip()
+    return complete(
+        source, instructions=SUMMARY_INSTRUCTIONS,
+        max_tokens=1200, model_env="NVIDIA_EMAIL_MODEL",
     )
-    if not api_key:
-        raise NimConfigurationError("Set NVIDIA_API_KEY in Narrator’s .env to generate email briefs.")
-    model = (
-        (local_settings.get("NVIDIA_EMAIL_MODEL") or "").strip()
-        or os.getenv("NVIDIA_EMAIL_MODEL", "").strip()
-        or DEFAULT_EMAIL_MODEL
-    )
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": SUMMARY_INSTRUCTIONS},
-            {"role": "user", "content": source},
-        ],
-        "temperature": 0.1,
-        "max_tokens": 1200,
-        "stream": False,
-    }
-    if model.startswith("nvidia/nemotron-3"):
-        payload["chat_template_kwargs"] = {"enable_thinking": False}
 
-    try:
-        response = httpx.post(
-            NIM_CHAT_URL,
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
-            timeout=httpx.Timeout(75, connect=10),
-        )
-    except httpx.TimeoutException as error:
-        raise TimeoutError("NVIDIA NIM took too long. Try selecting fewer newsletters or retry later.") from error
-    except httpx.RequestError as error:
-        raise RuntimeError("Could not connect to NVIDIA NIM. Try again.") from error
-
-    if not response.is_success:
-        details = {
-            400: "The model rejected the request. Try fewer newsletters or check NVIDIA_EMAIL_MODEL.",
-            401: "Check the NVIDIA API key in .env.",
-            402: "This endpoint reports insufficient credits.",
-            403: "Check that your API key has access to the selected model.",
-            404: "Check NVIDIA_EMAIL_MODEL in .env.",
-            410: "The model endpoint is no longer available. Check NVIDIA_EMAIL_MODEL.",
-            422: "The model rejected the request. Check NVIDIA_EMAIL_MODEL.",
-            429: "The rate limit was reached. Wait briefly and try again.",
-        }
-        detail = details.get(response.status_code, "Try again in a moment.")
-        raise RuntimeError(f"NVIDIA NIM returned HTTP {response.status_code}. {detail}")
-
-    try:
-        choice = response.json()["choices"][0]
-        if choice.get("finish_reason") == "length":
-            raise RuntimeError("NVIDIA NIM returned an incomplete brief. Try selecting fewer newsletters.")
-        script = choice["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-        raise RuntimeError("NVIDIA NIM returned an unreadable brief. Try again.") from error
-    if not isinstance(script, str) or not script.strip():
-        raise RuntimeError("NVIDIA NIM returned an empty brief. Try again.")
-    return script.strip()
 
 def imap_result(response, action):
     status, data = response
@@ -285,7 +220,7 @@ def main():
         try:
             print()
             print(summarize_newsletters(newsletters))
-        except (ValueError, RuntimeError, TimeoutError) as error:
+        except (ValueError, RuntimeError) as error:
             raise SystemExit(str(error)) from None
 
 

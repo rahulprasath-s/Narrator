@@ -1,12 +1,17 @@
 """Exercise the local API without making any paid generation requests."""
+import os
 import time
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+import httpx
 from fastapi.testclient import TestClient
 
 from api import JobManager, create_app, split_text
+from nim_client import NIM_CHAT_URL
 from pdf_parser import extract_pdf_text
+from prompts import SCRIPT_INSTRUCTIONS
+from translator import generate_script
 
 
 SESSION = {"X-Narrator-Session": "test-session-12345678"}
@@ -93,6 +98,37 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(job["source"], "A belief can be true without knowledge.")
         self.assertEqual(job["removed"][0]["reason"], "Likely page number")
         self.translator.assert_called_once_with(job["source"])
+
+    def test_pdf_and_pasted_text_send_the_studio_prompt_to_nvidia(self):
+        self.manager.extractor = extract_pdf_text
+        self.manager.translator = generate_script
+        output = "Knowing takes more than getting a lucky guess right."
+        upstream = httpx.Response(200, json={"choices": [{
+            "finish_reason": "stop", "message": {"content": output},
+        }]})
+        with patch.dict(os.environ, {}, clear=True), \
+             patch("nim_client.dotenv_values", return_value={
+                 "NVIDIA_API_KEY": "fake-nim-key", "NVIDIA_STUDIO_MODEL": "test/studio-model",
+             }), patch("nim_client.httpx.post", return_value=upstream) as post:
+            self.assertTrue(self.client.get("/api/status").json()["configured"])
+            pdf = self.client.post("/api/documents", headers=SESSION,
+                                   files={"file": ("Knowledge.pdf", sample_pdf(), "application/pdf")})
+            self.assertEqual(pdf.status_code, 202)
+            self.assertEqual(self.finished(pdf.json()["id"])["script"], output)
+            self.assertEqual(self.finished(self.text_job("A lucky guess may be true."))["script"], output)
+
+        self.assertEqual(post.call_count, 2)
+        for request, source in zip(post.call_args_list, [
+            "A belief can be true without knowledge.", "A lucky guess may be true.",
+        ], strict=True):
+            self.assertEqual(request.args, (NIM_CHAT_URL,))
+            self.assertEqual(request.kwargs["headers"]["Authorization"], "Bearer fake-nim-key")
+            payload = request.kwargs["json"]
+            self.assertEqual(payload["model"], "test/studio-model")
+            self.assertEqual(payload["messages"], [
+                {"role": "system", "content": SCRIPT_INSTRUCTIONS},
+                {"role": "user", "content": source},
+            ])
 
     def test_session_isolation_and_validation(self):
         identifier = self.text_job()

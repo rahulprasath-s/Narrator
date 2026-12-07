@@ -1,11 +1,11 @@
 import hashlib
 import json
-import os
 from pathlib import Path
 
 import streamlit as st
 
-from translator import generate_script
+from nim_client import nim_settings
+from translator import STUDIO_MODEL_ENV, generate_script
 from browser_player import render_player
 from pdf_parser import extract_pdf_text
 from prompts import SCRIPT_INSTRUCTIONS
@@ -36,7 +36,7 @@ st.title("Narrator")
 st.write("Turn complex ideas into words made for listening.")
 
 st.caption(
-    "Upload a PDF to translate it automatically using Claude. "
+    "Upload a PDF to rewrite it for listening using NVIDIA NIM. "
     "Translation uses your API credits; listening does not."
 )
 
@@ -86,7 +86,7 @@ settings = {
     "first_page":int(first_page),
     "last_page": int(last_page),
     "remove_footnotes":remove_footnotes,
-    "model":os.getenv("ANTHROPIC_MODEL", ""),
+    "model":nim_settings(STUDIO_MODEL_ENV)[1],
     "instructions":SCRIPT_INSTRUCTIONS,
     "pipeline_version":1,
 }

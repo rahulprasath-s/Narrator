@@ -1,7 +1,7 @@
 """Local Python API for the React listening studio.
 
 Jobs and uploaded content live in memory and disappear when the process stops.
-Only this module calls the existing PDF parser and Claude translator.
+Document rewrites and email briefs use NVIDIA NIM.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -10,7 +10,6 @@ from datetime import date, datetime, timezone
 import hashlib
 import imaplib
 import json
-import os
 from pathlib import Path
 import re
 from threading import RLock
@@ -24,9 +23,10 @@ from pydantic import BaseModel, Field
 
 from pdf_parser import extract_pdf_text
 from notion_news import get_news_for_date, update_reading_status
-from email_news import GmailConfigurationError, NimConfigurationError, fetch_newsletters, summarize_newsletters
+from email_news import GmailConfigurationError, fetch_newsletters, summarize_newsletters
+from nim_client import NimConfigurationError, NimTimeoutError, nim_settings
 from prompts import SCRIPT_INSTRUCTIONS
-from translator import generate_script
+from translator import STUDIO_MODEL_ENV, generate_script
 from kitten_speech import KittenAudioJobs, installed_voices
 
 
@@ -79,7 +79,7 @@ class JobManager:
         identity = hashlib.sha256(content)
         identity.update(json.dumps({
             "session": session, "settings": settings, "kind": kind,
-            "model": os.getenv("ANTHROPIC_MODEL", ""),
+            "model": nim_settings(STUDIO_MODEL_ENV)[1],
             "prompt": SCRIPT_INSTRUCTIONS, "version": 1,
         }, sort_keys=True).encode())
         identifier = identity.hexdigest()
@@ -255,7 +255,7 @@ def create_app(manager=None, speech_manager=None):
             script = summarize_newsletters([newsletters[index] for index in selected])
         except NimConfigurationError as error:
             raise HTTPException(503, str(error)) from error
-        except TimeoutError as error:
+        except NimTimeoutError as error:
             raise HTTPException(504, str(error)) from error
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
@@ -265,7 +265,7 @@ def create_app(manager=None, speech_manager=None):
 
     @app.get("/api/status")
     def status():
-        return {"configured": bool(os.getenv("ANTHROPIC_API_KEY") and os.getenv("ANTHROPIC_MODEL"))}
+        return {"configured": bool(nim_settings(STUDIO_MODEL_ENV)[0])}
 
     @app.get("/api/documents")
     def documents(x_narrator_session: str = Header(default="")):

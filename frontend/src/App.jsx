@@ -658,7 +658,7 @@ export default function App() {
                   <div className="source-footer">
                     <ShieldCheck size={13} />
                     <span>
-                      Uploads are translated with Claude using your API credits.
+                      NVIDIA NIM rewrites the text extracted from your uploads.
                     </span>
                   </div>
                 </section>
@@ -843,9 +843,9 @@ export default function App() {
                 <span className={`connection-dot ${connection}`} />
                 <span>
                   {connection === "ready"
-                    ? "Claude connected. Your studio is ready."
+                    ? "NVIDIA NIM is configured."
                     : connection === "unconfigured"
-                      ? "Add your Claude credentials to connect generation."
+                      ? "Add NVIDIA_API_KEY to .env to enable rewrites."
                       : connection === "offline"
                         ? "Python API offline. You can still explore the sample."
                         : "Connecting to your studio…"}
@@ -984,9 +984,9 @@ export default function App() {
             <div>
               <h3>Find the thread.</h3>
               <p>
-                Claude rewrites your passage for listening, with instructions to
-                preserve the argument and its nuance. Generation uses your API
-                credits.
+                NVIDIA NIM rewrites your passage for listening, with
+                instructions to preserve the argument and its nuance. Generation
+                uses your API credits.
               </p>
             </div>
           </div>
@@ -995,10 +995,10 @@ export default function App() {
             <div>
               <h3>Read it. Hear it. Get it.</h3>
               <p>
-                Listen for free with Luna or Hugo, adjust the pace,
-                or drag the position bar to seek to a selected word. KittenTTS
-                generates audio and predicts word timings locally. Review
-                against the original when accuracy matters.
+                Listen for free with Luna or Hugo, adjust the pace, or drag the
+                position bar to seek to a selected word. KittenTTS generates
+                audio and predicts word timings locally. Review against the
+                original when accuracy matters.
               </p>
             </div>
           </div>

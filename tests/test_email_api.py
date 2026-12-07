@@ -9,7 +9,8 @@ import httpx
 from fastapi.testclient import TestClient
 
 from api import create_app
-from email_news import DEFAULT_EMAIL_MODEL, NIM_CHAT_URL, GmailConfigurationError, summarize_newsletters
+from email_news import GmailConfigurationError, summarize_newsletters
+from nim_client import DEFAULT_NIM_MODEL, NIM_CHAT_URL
 
 
 class EmailNewsTests(unittest.TestCase):
@@ -66,22 +67,22 @@ class EmailNewsTests(unittest.TestCase):
         response = httpx.Response(200, json={"choices": [{
             "finish_reason": "stop", "message": {"content": "A spoken AI brief."},
         }]})
-        with patch("email_news.dotenv_values", return_value={}), \
+        with patch("nim_client.dotenv_values", return_value={}), \
              patch.dict(os.environ, {"NVIDIA_API_KEY": "test-nim-key"}, clear=True), \
-             patch("email_news.httpx.post", return_value=response) as post:
+             patch("nim_client.httpx.post", return_value=response) as post:
             self.assertEqual(summarize_newsletters([self.articles[1]]), "A spoken AI brief.")
         self.assertEqual(post.call_args.args[0], NIM_CHAT_URL)
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer test-nim-key")
         payload = post.call_args.kwargs["json"]
-        self.assertEqual(payload["model"], DEFAULT_EMAIL_MODEL)
+        self.assertEqual(payload["model"], DEFAULT_NIM_MODEL)
         self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
         self.assertEqual(json.loads(payload["messages"][1]["content"]), [self.articles[1]])
 
     def test_nim_failure_is_explained_without_exposing_provider_response_body(self):
         response = httpx.Response(429, text="Private upstream diagnostic")
-        with patch("email_news.dotenv_values", return_value={}), \
+        with patch("nim_client.dotenv_values", return_value={}), \
              patch.dict(os.environ, {"NVIDIA_API_KEY": "test-nim-key"}, clear=True), \
-             patch("email_news.httpx.post", return_value=response):
+             patch("nim_client.httpx.post", return_value=response):
             with self.assertRaisesRegex(RuntimeError, r"NVIDIA NIM returned HTTP 429.*rate limit") as result:
                 summarize_newsletters(self.articles)
         self.assertNotIn("Private upstream diagnostic", str(result.exception))
@@ -90,8 +91,8 @@ class EmailNewsTests(unittest.TestCase):
         response = httpx.Response(200, json={"choices": [{
             "finish_reason": "stop", "message": {"content": "A spoken AI brief."},
         }]})
-        with patch("email_news.dotenv_values", return_value={"NVIDIA_API_KEY": "rotated-key"}), \
+        with patch("nim_client.dotenv_values", return_value={"NVIDIA_API_KEY": "rotated-key"}), \
              patch.dict(os.environ, {"NVIDIA_NIM_API_KEY": "stale-alias", "NVIDIA_API_KEY": "stale-key"}, clear=True), \
-             patch("email_news.httpx.post", return_value=response) as post:
+             patch("nim_client.httpx.post", return_value=response) as post:
             summarize_newsletters(self.articles)
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer rotated-key")
