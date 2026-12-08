@@ -1710,6 +1710,16 @@ textarea::placeholder {
   margin-top: 12px;
   overflow-wrap: anywhere;
 }
+.news-reader-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.news-reader-actions .new-button {
+  text-decoration: none;
+  white-space: nowrap;
+}
 .news-reader-label {
   font-size: 9px;
   letter-spacing: 0.7px;

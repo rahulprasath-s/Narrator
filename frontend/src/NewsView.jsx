@@ -73,6 +73,7 @@ export default function NewsView() {
     stories[0];
   const previousStory = adjacentBriefStory(stories, selected?.id, -1);
   const nextStory = adjacentBriefStory(stories, selected?.id, 1);
+  const selectedSourceUrl = articleUrl(selected?.url);
   const playable = !loading && !failure && summaryReady(selected);
   const text = playable ? selected.summary : "";
   const speech = useSpeech(text, {
@@ -482,7 +483,20 @@ export default function NewsView() {
                   </span>
                   <h2>{selected.title}</h2>
                 </div>
-                <SummaryStatus value={selected.summary_status} />
+                <div className="news-reader-actions">
+                  <SummaryStatus value={selected.summary_status} />
+                  {selectedSourceUrl && (
+                    <a
+                      className="new-button"
+                      href={selectedSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open original
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
               {updatedLabel && (
                 <p className="news-updated">
