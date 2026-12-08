@@ -21,6 +21,7 @@ SOURCES = [
     ("algojan@prymallc.com", None),
     ("stayingahead@mail.beehiiv.com", None),
     ("raycfu@mail.beehiiv.com", None),
+    ("technology-newsletter@mail.beehiiv.com", None),
 ]
 
 MAX_SUMMARY_CHARS = 40_000
