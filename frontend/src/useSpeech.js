@@ -240,6 +240,7 @@ export function useSpeech(
     setRateState(value);
     rateRef.current = value;
     control.current?.setRate(value);
+    if (preview.current) preview.current.playbackRate = value;
   }
   function setVoiceName(value) {
     if (

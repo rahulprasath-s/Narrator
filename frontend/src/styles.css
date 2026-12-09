@@ -756,60 +756,14 @@ textarea::placeholder {
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
 }
-.speed-button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #6c8067;
-  white-space: nowrap;
-}
-.speed-button.selected {
-  color: var(--accent);
-}
-.voice-settings {
-  border-top: 1px solid #dce5d8;
-  margin-top: 15px;
-  padding-top: 15px;
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 16px;
-}
-.voice-settings label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 11px;
-  color: #667d61;
-}
-.voice-settings select {
-  width: 100%;
-  min-width: 0;
-  font-size: 11px;
-  padding: 9px;
-  border: 1px solid #dce4d8;
+.speed-select {
+  flex-shrink: 0;
+  padding: 6px;
+  border: 1px solid #d6ded3;
   border-radius: 5px;
   background: white;
-  color: #465b42;
-}
-.speed-setting {
-  position: relative;
-}
-.speed-setting output {
-  position: absolute;
-  right: 0;
-  top: 0;
-}
-.speed-setting input {
-  accent-color: var(--accent);
-  width: 100%;
-  margin: 7px 0 0;
-}
-.voice-settings > p {
-  grid-column: 1 / -1;
-  font-size: 10px;
-  line-height: 1.7;
-  color: #7b8c75;
+  color: var(--accent);
+  font-size: 11px;
 }
 .voice-notice {
   font-size: 11px;
@@ -1417,9 +1371,6 @@ textarea::placeholder {
   .library-grid {
     grid-template-columns: 1fr;
   }
-  .voice-settings {
-    grid-template-columns: 1fr;
-  }
   .modal {
     padding: 24px;
   }
@@ -1863,7 +1814,7 @@ textarea::placeholder {
     flex-basis: 100%;
     padding-top: 4px;
   }
-  .player-main .speed-button {
+  .player-main .speed-select {
     margin-left: auto;
   }
 }
@@ -1914,7 +1865,4 @@ textarea::placeholder {
 }
 .voice-preview:hover:not(:disabled) {
   background: #e2ecdc;
-}
-.voice-settings .speed-setting {
-  grid-column: 1 / -1;
 }

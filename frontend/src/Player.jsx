@@ -1,15 +1,9 @@
 import React, { useState } from "react";
-import {
-  Pause,
-  Play,
-  Settings2,
-  Square,
-  RotateCcw,
-  RotateCw,
-} from "lucide-react";
+import { Pause, Play, Square, RotateCcw, RotateCw } from "lucide-react";
+
+const SPEED_PRESETS = ["0.5", "0.75", "1.0", "1.25", "1.5", "1.75", "2.0"];
 
 export default function Player({ text, speech }) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [scrubWord, setScrubWord] = useState(null);
   const hasVoice = speech.voices.length > 0 && speech.supported;
   const loading = speech.status === "loading";
@@ -108,14 +102,18 @@ export default function Player({ text, speech }) {
         >
           <Square size={14} />
         </button>
-        <button
-          className={`speed-button ${settingsOpen ? "selected" : ""}`}
-          onClick={() => setSettingsOpen(!settingsOpen)}
-          aria-expanded={settingsOpen}
-          aria-label="Voice and speed settings"
+        <select
+          className="speed-select"
+          aria-label="Playback speed"
+          value={speech.rate}
+          onChange={(event) => speech.setRate(Number(event.target.value))}
         >
-          {speech.rate.toFixed(1)}× <Settings2 size={14} />
-        </button>
+          {SPEED_PRESETS.map((speed) => (
+            <option key={speed} value={Number(speed)}>
+              {speed}×
+            </option>
+          ))}
+        </select>
       </div>
       <div
         className="voice-choices"
@@ -166,25 +164,6 @@ export default function Player({ text, speech }) {
           press Listen or Resume to continue.
         </p>
       )}
-      {settingsOpen && (
-        <div className="voice-settings">
-          <label className="speed-setting">
-            Speed <output>{speech.rate.toFixed(1)}×</output>
-            <input
-              type="range"
-              min="0.5"
-              max="2"
-              step="0.1"
-              value={speech.rate}
-              onChange={(event) => speech.setRate(Number(event.target.value))}
-            />
-          </label>
-          <p>
-            Speed changes apply immediately. Switching voice keeps your word
-            position. Audio is generated locally with KittenTTS Nano.
-          </p>
-        </div>
-      )}
       {!hasVoice && (
         <p className="voice-notice">
           {speech.supported
@@ -194,8 +173,8 @@ export default function Player({ text, speech }) {
       )}
       {speech.timingMode === "unavailable" && (
         <p className="voice-notice" role="status">
-          This voice isn’t reporting word positions. Try another voice
-          for synchronized highlighting. No estimated highlight is being shown.
+          This voice isn’t reporting word positions. Try another voice for
+          synchronized highlighting. No estimated highlight is being shown.
         </p>
       )}
       {speech.error && (
