@@ -28,7 +28,7 @@ Click **Play Today’s Brief** to listen to the day's ready summaries in rank or
 
 **Resume brief** continues from the saved story and word in the same browser. Progress is saved separately for each date. To resume an older brief after reloading, select its date first. An edited summary starts at its first word, and finishing a brief clears that day's progress.
 
-Use **Reading status** to mark a story as Read, Not yet, Not interested, or In progress. Narrator saves that choice to Notion. Edits made in Notion appear when you return to Narrator or on its next 30-second check while the tab is visible. The Notion connection needs permission to update content.
+Use **Reading status** in the story reader or the news table to mark a story as Read, Not yet, Not interested, or In progress. Narrator saves that choice to Notion. Edits made in Notion appear when you return to Narrator or on its next 30-second check while the tab is visible. The Notion connection needs permission to update content.
 
 ## Email News
 
@@ -47,7 +47,7 @@ Open a spoken script or a saved news summary, choose a voice, and click **Genera
 - Continuous playback with pause and resume.
 - Seven-word highlighting driven by the audio clock and model-predicted phoneme timings mapped to the original words. Highlight groups do not split playback into separate clips.
 - A draggable word-position bar and forward/back controls that seek within the same recording.
-- Adjustable playback speed without regenerating speech.
+- A playback speed dropdown with 0.5×, 0.75×, 1.0×, 1.25×, 1.5×, 1.75×, and 2.0×. Speed changes apply immediately without regenerating speech.
 
 The approximately twenty-five-megabyte model is downloaded once and cached locally in an ignored model directory. Speech inference is free and runs offline after that download, without a speech API key, GPU, or PyTorch. Word timings are predictions for listening navigation, not forced alignment.
 
