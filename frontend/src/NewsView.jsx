@@ -46,6 +46,34 @@ const READING_STATUS_OPTIONS = [
   { value: "In Progress", label: "In progress" },
 ];
 
+function ReadingStatusSelect({ story, savingStatusId, onChange }) {
+  return (
+    <>
+      <select
+        className="news-reading-status"
+        aria-label={`Reading status for ${story.title}`}
+        value={story.status || ""}
+        disabled={Boolean(savingStatusId)}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {!READING_STATUS_OPTIONS.some(
+          ({ value }) => value === story.status,
+        ) && (
+          <option value={story.status || ""} disabled>
+            {story.status || "Choose status"}
+          </option>
+        )}
+        {READING_STATUS_OPTIONS.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+      {savingStatusId === story.id && <span role="status"> Saving…</span>}
+    </>
+  );
+}
+
 export default function NewsView() {
   const [day, setDay] = useState(berlinToday);
   const [result, setResult] = useState(null);
@@ -74,6 +102,8 @@ export default function NewsView() {
   const previousStory = adjacentBriefStory(stories, selected?.id, -1);
   const nextStory = adjacentBriefStory(stories, selected?.id, 1);
   const selectedSourceUrl = articleUrl(selected?.url);
+  const readerStatusError =
+    statusError?.inReader && statusError.storyId === selected?.id;
   const playable = !loading && !failure && summaryReady(selected);
   const text = playable ? selected.summary : "";
   const speech = useSpeech(text, {
@@ -144,7 +174,7 @@ export default function NewsView() {
     };
   }, [day, loadedDay, loading, failure, savingStatusId]);
 
-  async function saveReadingStatus(story, status) {
+  async function saveReadingStatus(story, status, inReader = false) {
     if (statusSave.current.inFlight || status === story.status) return;
 
     statusSave.current.inFlight = true;
@@ -161,7 +191,12 @@ export default function NewsView() {
         mergeReadingStatuses(current, day, new Map([[saved.id, saved.status]])),
       );
     } catch (error) {
-      setStatusError({ day, message: error.message });
+      setStatusError({
+        day,
+        storyId: story.id,
+        inReader,
+        message: error.message,
+      });
     } finally {
       statusSave.current.inFlight = false;
       setSavingStatusId(null);
@@ -347,7 +382,7 @@ export default function NewsView() {
 
       {!loading && !failure && stories.length > 0 && (
         <>
-          {statusError?.day === day && (
+          {statusError?.day === day && !readerStatusError && (
             <p className="error-banner" role="alert">
               {statusError.message}
             </p>
@@ -423,31 +458,13 @@ export default function NewsView() {
                       </td>
                       <td>{story.source || "—"}</td>
                       <td>
-                        <select
-                          className="news-reading-status"
-                          aria-label={`Reading status for ${story.title}`}
-                          value={story.status || ""}
-                          disabled={Boolean(savingStatusId)}
-                          onChange={(event) =>
-                            saveReadingStatus(story, event.target.value)
+                        <ReadingStatusSelect
+                          story={story}
+                          savingStatusId={savingStatusId}
+                          onChange={(status) =>
+                            saveReadingStatus(story, status)
                           }
-                        >
-                          {!READING_STATUS_OPTIONS.some(
-                            ({ value }) => value === story.status,
-                          ) && (
-                            <option value={story.status || ""} disabled>
-                              {story.status || "Choose status"}
-                            </option>
-                          )}
-                          {READING_STATUS_OPTIONS.map(({ value, label }) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                        {savingStatusId === story.id && (
-                          <span role="status"> Saving…</span>
-                        )}
+                        />
                       </td>
                       <td>
                         {url ? (
@@ -485,6 +502,16 @@ export default function NewsView() {
                 </div>
                 <div className="news-reader-actions">
                   <SummaryStatus value={selected.summary_status} />
+                  <label className="news-reader-status">
+                    Reading status
+                    <ReadingStatusSelect
+                      story={selected}
+                      savingStatusId={savingStatusId}
+                      onChange={(status) =>
+                        saveReadingStatus(selected, status, true)
+                      }
+                    />
+                  </label>
                   {selectedSourceUrl && (
                     <a
                       className="new-button"
@@ -498,6 +525,14 @@ export default function NewsView() {
                   )}
                 </div>
               </div>
+              {statusError?.day === day && readerStatusError && (
+                <p
+                  className="news-reader-status-error error-banner"
+                  role="alert"
+                >
+                  {statusError.message}
+                </p>
+              )}
               {updatedLabel && (
                 <p className="news-updated">
                   Summarized {updatedLabel} · Berlin time

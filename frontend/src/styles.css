@@ -1721,6 +1721,17 @@ textarea::placeholder {
   text-decoration: none;
   white-space: nowrap;
 }
+.news-reader-status {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.news-reader-status-error {
+  margin: 12px 21px 0;
+}
 .news-reader-label {
   font-size: 9px;
   letter-spacing: 0.7px;
