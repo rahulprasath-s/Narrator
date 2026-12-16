@@ -23,6 +23,7 @@ SOURCES = [
     ("raycfu@mail.beehiiv.com", None),
     ("technology-newsletter@mail.beehiiv.com", None),
     ("uncoverai@mail.beehiiv.com", None),
+    ("datadrivenvc@newsletter.datadrivenvc.io", None),
 ]
 
 MAX_SUMMARY_CHARS = 40_000
