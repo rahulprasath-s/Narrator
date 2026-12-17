@@ -3,7 +3,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
-  AudioLines,
   BookOpen,
   Check,
   CheckCheck,
@@ -361,9 +360,13 @@ export default function App() {
           onClick={newDocument}
           aria-label="Narrator home"
         >
-          <span className="brand-symbol">
-            <AudioLines size={25} strokeWidth={2.2} />
-          </span>
+          <img
+            className="brand-symbol"
+            src="/favicon.svg"
+            alt=""
+            width="31"
+            height="31"
+          />
           <span>
             narrator<span className="brand-period">.</span>
           </span>

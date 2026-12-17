@@ -104,10 +104,8 @@ em {
   letter-spacing: -1.2px;
 }
 .brand-symbol {
-  display: grid;
-  place-items: center;
-  width: 29px;
-  color: var(--accent);
+  display: block;
+  flex: none;
 }
 .brand-period {
   color: var(--accent);
