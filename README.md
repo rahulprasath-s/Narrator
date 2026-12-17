@@ -6,6 +6,16 @@ Narrator turns demanding writing and saved AI news summaries into a focused read
 
 The aim is clarity without losing the thinking behind an idea. Narrator uses NVIDIA NIM to preserve arguments, qualifications, and important distinctions while replacing unnecessary jargon with everyday language and concrete examples. The result is written for spoken delivery, with shorter sentences and natural transitions.
 
+## Narrator on macOS
+
+**Narrator.app** gives the studio its own Mac window and a Dock icon. Opening it starts the local server. Closing the window or pressing **⌘Q** stops the server and releases port 8000.
+
+- **Desktop** uses Swift and AppKit for the window and app lifecycle, with WebKit’s `WKWebView` to display the studio.
+- **Frontend** uses React and Vite. The launcher loads the production build.
+- **Backend** uses Python and FastAPI. Uvicorn serves both the built frontend and the API at `127.0.0.1:8000`.
+
+From a working Narrator checkout on macOS 13 or later, run `bash scripts/install-macos-app.sh` to build and install the app in `~/Applications`. Open it from Finder or drag it to the Dock. Stop any development server using port 8000 before launching it. Rerun the installer after frontend or launcher changes.
+
 ## From documents to understanding
 
 Upload a text-based PDF to begin translation automatically, or paste a passage directly. PDF extraction happens locally, using layout and font-size rules to identify likely headers, footers, page numbers, and footnotes. The extracted source and removed lines remain available for review.
