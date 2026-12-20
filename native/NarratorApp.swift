@@ -39,16 +39,6 @@ final class NarratorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let edit = NSMenuItem()
         edit.submenu = editMenu
         menu.addItem(edit)
-        let viewMenu = NSMenu(title: "View")
-        let reload = viewMenu.addItem(
-            withTitle: "Reload",
-            action: #selector(reloadStudio(_:)),
-            keyEquivalent: "r"
-        )
-        reload.target = self
-        let view = NSMenuItem()
-        view.submenu = viewMenu
-        menu.addItem(view)
         NSApp.mainMenu = menu
 
         let window = NSWindow(
@@ -127,15 +117,6 @@ final class NarratorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window?.contentView = webView
         self.webView = webView
         webView.load(URLRequest(url: studioURL))
-    }
-
-    @objc private func reloadStudio(_ sender: Any?) {
-        guard let webView else { return }
-        if webView.url == nil {
-            webView.load(URLRequest(url: studioURL))
-        } else {
-            webView.reloadFromOrigin()
-        }
     }
 
     private func fail(_ message: String) {
