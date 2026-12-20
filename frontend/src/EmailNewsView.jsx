@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { api } from "./api.mjs";
 import HighlightedScript from "./HighlightedScript.jsx";
 import Player from "./Player.jsx";
@@ -100,18 +101,20 @@ export default function EmailNewsView() {
             Find AI stories in your newsletters and listen to a short brief.
           </p>
         </div>
+        <button
+          type="button"
+          className="new-button"
+          onClick={reloadNewsletters}
+          disabled={(!batch && !loadError) || pendingIndex !== null}
+        >
+          <RefreshCw size={14} aria-hidden="true" />
+          Refresh
+        </button>
       </div>
 
       {loadError ? (
         <div className="error-banner" role="alert">
           <span>{loadError}</span>
-          <button
-            type="button"
-            className="new-button"
-            onClick={reloadNewsletters}
-          >
-            Try again
-          </button>
         </div>
       ) : !batch ? (
         <div className="news-empty card" role="status">
