@@ -1426,6 +1426,17 @@ textarea::placeholder {
   color: var(--muted);
   margin-top: 10px;
 }
+.news-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.brief-calendar-toggle[aria-expanded="true"] {
+  background: #e6f0e8;
+  border-color: #aac3b2;
+  color: var(--accent-hover);
+}
 .brief-calendar {
   margin-top: 24px;
   padding: clamp(12px, 2vw, 22px);

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -77,6 +78,7 @@ function ReadingStatusSelect({ story, savingStatusId, onChange }) {
 
 export default function NewsView() {
   const [day, setDay] = useState(berlinToday);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => day.slice(0, 7));
   const [result, setResult] = useState(null);
   const [failure, setFailure] = useState("");
@@ -91,6 +93,7 @@ export default function NewsView() {
   const [checkpoint, setCheckpoint] = useState(() => readBriefProgress(day));
   const lastSavedWord = useRef(null);
   const readerRef = useRef(null);
+  const calendarButtonRef = useRef(null);
   const loadedDay = result?.date;
   // Never show the previous date's stories while a different date loads.
   const stories = result?.date === day ? result.stories : [];
@@ -302,25 +305,46 @@ export default function NewsView() {
           <h1>AI Brief</h1>
           <p>Your daily news and saved summaries, from Notion.</p>
         </div>
-        <button
-          className="new-button"
-          onClick={refresh}
-          disabled={loading || Boolean(savingStatusId)}
-        >
-          <RefreshCw size={14} />
-          Refresh
-        </button>
+        <div className="news-heading-actions">
+          <button
+            ref={calendarButtonRef}
+            type="button"
+            className="new-button brief-calendar-toggle"
+            aria-expanded={calendarOpen}
+            aria-controls="brief-calendar-panel"
+            onClick={() => setCalendarOpen((open) => !open)}
+          >
+            <CalendarDays size={14} aria-hidden="true" />
+            Calendar
+          </button>
+          <button
+            className="new-button"
+            onClick={refresh}
+            disabled={loading || Boolean(savingStatusId)}
+          >
+            <RefreshCw size={14} />
+            Refresh
+          </button>
+        </div>
       </div>
 
-      <NewsCalendar
-        month={calendarMonth}
-        day={day}
-        today={berlinToday()}
-        brief={result}
-        revision={reload}
-        onMonthChange={setCalendarMonth}
-        onDayChange={changeDay}
-      />
+      <div id="brief-calendar-panel" hidden={!calendarOpen}>
+        {calendarOpen && (
+          <NewsCalendar
+            month={calendarMonth}
+            day={day}
+            today={berlinToday()}
+            brief={result}
+            revision={reload}
+            onMonthChange={setCalendarMonth}
+            onDayChange={(date) => {
+              changeDay(date);
+              setCalendarOpen(false);
+              calendarButtonRef.current?.focus();
+            }}
+          />
+        )}
+      </div>
 
       <div className="news-date-bar">
         <div className="news-date-controls">
