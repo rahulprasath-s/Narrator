@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from pdf_parser import extract_pdf_text
-from notion_news import get_news_for_date, update_reading_status
+from notion_news import get_news_for_date, get_news_progress, update_reading_status
 from email_news import GmailConfigurationError, fetch_newsletters, summarize_newsletters
 from nim_client import NimConfigurationError, NimTimeoutError, nim_settings
 from prompts import SCRIPT_INSTRUCTIONS
@@ -307,13 +307,9 @@ def create_app(manager=None, speech_manager=None):
             raise HTTPException(409, "The recording is not ready yet.")
         return Response(job["audio"], media_type="audio/wav")
 
-    @app.get("/api/news/{day}")
-    def daily_news(day: date, x_narrator_session: str = Header(default="")):
-        """Read one day's Notion stories without starting a translation job."""
-        session_id(x_narrator_session)
-
+    def read_notion_news(reader, period):
         try:
-            stories = get_news_for_date(day.isoformat())
+            return reader(period)
         except RuntimeError as error:
             raise HTTPException(503, "Configure the Notion connection in .env.") from error
         except httpx.TimeoutException as error:
@@ -325,6 +321,20 @@ def create_app(manager=None, speech_manager=None):
         except httpx.RequestError as error:
             raise HTTPException(502, "Could not connect to Notion. Try again.") from error
 
+    @app.get("/api/news/calendar/{month}")
+    def news_calendar(month: str, x_narrator_session: str = Header(default="")):
+        session_id(x_narrator_session)
+        try:
+            first_day = date.fromisoformat(f"{month}-01")
+        except ValueError as error:
+            raise HTTPException(422, "Enter a month in YYYY-MM format.") from error
+        return {"month": month, "days": read_notion_news(get_news_progress, first_day)}
+
+    @app.get("/api/news/{day}")
+    def daily_news(day: date, x_narrator_session: str = Header(default="")):
+        """Read one day's Notion stories without starting a translation job."""
+        session_id(x_narrator_session)
+        stories = read_notion_news(get_news_for_date, day.isoformat())
         return {"date": day.isoformat(), "count": len(stories), "stories": stories}
 
     @app.patch("/api/news/{day}/{page_id}/status")

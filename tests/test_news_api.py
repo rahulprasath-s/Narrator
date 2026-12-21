@@ -1,5 +1,6 @@
 """Date-based news reads and status writes with mocked Notion responses."""
 import unittest
+from datetime import date
 from unittest.mock import patch
 
 import httpx
@@ -43,6 +44,44 @@ class NewsAPITests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["count"], 0)
         self.assertEqual(response.json()["stories"], [])
+
+    def test_calendar_counts_statuses_beyond_not_yet_in_the_ranked_top_ten(self):
+        def page(day, rank, status):
+            return {"properties": {
+                "Date": {"date": {"start": day}},
+                "Rank": {"rich_text": [{"plain_text": str(rank)}]},
+                "Status": {"status": {"name": status}},
+            }}
+
+        pages = [
+            page("2028-02-01", 11, "READ"),
+            *[page("2028-02-01", rank, "Not yet") for rank in range(4, 11)],
+            page("2028-02-01", 1, "Read"),
+            page("2028-02-01", 2, "NOT INTERESTED"),
+            page("2028-02-01", 3, "In Progress"),
+            page("2028-02-29", 1, ""),
+        ]
+        with patch("notion_news._news_pages", return_value=iter(pages)) as query:
+            response = self.client.get("/api/news/calendar/2028-02", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "month": "2028-02", "days": {"2028-02-01": 3, "2028-02-29": 0},
+        })
+        query.assert_called_once_with(
+            ({"on_or_after": "2028-02-01"}, {"on_or_before": "2028-02-29"}),
+            fields=("Date", "Rank", "Status"),
+        )
+
+    def test_calendar_validates_month_and_session(self):
+        with patch("api.get_news_progress") as progress:
+            self.assertEqual(self.client.get("/api/news/calendar/2026-12").status_code, 400)
+            invalid = self.client.get("/api/news/calendar/2026-13", headers=self.headers)
+            self.assertEqual(invalid.status_code, 422)
+            progress.assert_not_called()
+            progress.return_value = {}
+            empty = self.client.get("/api/news/calendar/2026-12", headers=self.headers)
+            self.assertEqual(empty.json(), {"month": "2026-12", "days": {}})
+            progress.assert_called_once_with(date(2026, 12, 1))
 
     def test_reading_status_writes_only_the_notion_status_property(self):
         story = {"id": self.PAGE_ID, "status": "NOT YET", "summary_status": "Ready"}
