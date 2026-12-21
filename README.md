@@ -30,6 +30,10 @@ PDF cleanup is heuristic, and generated explanations can make mistakes. Scanned 
 
 Narrator connects to the Notion database populated by [AI-Daily-Brief](https://github.com/rahulprasath-s/AI-Daily-Brief). Choose a date to browse its ranked stories in a table, inspect summary and reading statuses, and open the original articles.
 
+The monthly **AI Brief calendar** shows reading progress with a ten-segment meter and a count such as **7/10**. Click a date to open its brief, use the arrows to browse months, or select **Today** to jump back. An empty tile indicates a day without a brief.
+
+Among the day's top ten stories, every assigned status beyond **Not yet** counts toward progress, including **Read**, **In progress**, and **Not interested**. Blank statuses and **Not yet** contribute zero. Changes to the selected brief update its meter as Narrator syncs with Notion. Use **Refresh** to reload progress for the displayed month.
+
 Select a story to read its saved summary and listen to it. Article extraction and summarization happen in AI-Daily-Brief. Narrator reads the saved results directly from Notion. Stories with pending, failed, or unavailable summaries retain their status rather than being presented as finished briefings.
 
 Use **Previous story** and **Next story** at the bottom of the story panel to browse every Notion entry for the selected date in table order, including stories without a ready summary. The buttons disable at the start and end of the list. Choosing another story stops the current playback.
