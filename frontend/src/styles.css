@@ -1426,6 +1426,111 @@ textarea::placeholder {
   color: var(--muted);
   margin-top: 10px;
 }
+.brief-calendar {
+  margin-top: 24px;
+  padding: clamp(12px, 2vw, 22px);
+  background: #fafbf8;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.brief-calendar-header,
+.brief-calendar-nav,
+.brief-calendar-day-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brief-calendar-header {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.brief-calendar-header h2 {
+  font-size: clamp(19px, 2vw, 27px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.brief-calendar-header p,
+.brief-calendar-error {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.brief-calendar-nav {
+  gap: 3px;
+}
+.brief-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 0.6vw, 8px);
+}
+.brief-calendar-weekday {
+  padding: 3px 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+}
+.brief-calendar-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 45px;
+  padding: 5px clamp(4px, 1vw, 10px);
+  border: 1px solid #e8ece6;
+  border-radius: 7px;
+  background: var(--surface);
+}
+.brief-calendar-day:hover,
+.brief-calendar-day[data-complete="true"] {
+  background: #eaf3e6;
+}
+.brief-calendar-day[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #e6f0e8;
+}
+.brief-calendar-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.brief-calendar-day-label {
+  width: 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.brief-calendar-day-label span:first-child {
+  font-weight: 600;
+}
+.brief-calendar-day[aria-current="date"] .brief-calendar-day-label span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.brief-calendar-day-label span:last-child {
+  color: #53665b;
+  font-size: 10px;
+}
+.brief-calendar-meter {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  width: 100%;
+  gap: clamp(1px, 0.2vw, 3px);
+}
+.brief-calendar-meter i {
+  height: 4px;
+  background: #e2e8de;
+  border-radius: 3px;
+}
+.brief-calendar-meter i[data-read="true"] {
+  background: var(--accent);
+}
+.brief-calendar-error {
+  margin-top: 12px;
+}
+@media (max-width: 520px) {
+  .brief-calendar-day-label {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
 .news-date-bar {
   display: flex;
   align-items: center;

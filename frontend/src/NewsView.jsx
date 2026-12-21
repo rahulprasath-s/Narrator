@@ -18,6 +18,7 @@ import {
 import { useSpeech } from "./useSpeech.js";
 import { wordCount } from "./speech.mjs";
 import Player from "./Player.jsx";
+import NewsCalendar from "./NewsCalendar.jsx";
 import HighlightedScript from "./HighlightedScript.jsx";
 import { adjacentBriefStory, readyBriefStories } from "./briefQueue.mjs";
 import { BriefQueueControls, BriefQueueStart } from "./BriefQueueControls.jsx";
@@ -76,6 +77,7 @@ function ReadingStatusSelect({ story, savingStatusId, onChange }) {
 
 export default function NewsView() {
   const [day, setDay] = useState(berlinToday);
+  const [calendarMonth, setCalendarMonth] = useState(() => day.slice(0, 7));
   const [result, setResult] = useState(null);
   const [failure, setFailure] = useState("");
   const [loading, setLoading] = useState(true);
@@ -210,6 +212,7 @@ export default function NewsView() {
   }
 
   function changeDay(nextDay) {
+    setCalendarMonth(nextDay.slice(0, 7));
     if (nextDay === day) return;
     stopBrief();
     setCheckpoint(readBriefProgress(nextDay));
@@ -309,6 +312,16 @@ export default function NewsView() {
         </button>
       </div>
 
+      <NewsCalendar
+        month={calendarMonth}
+        day={day}
+        today={berlinToday()}
+        brief={result}
+        revision={reload}
+        onMonthChange={setCalendarMonth}
+        onDayChange={changeDay}
+      />
+
       <div className="news-date-bar">
         <div className="news-date-controls">
           <button
@@ -339,12 +352,6 @@ export default function NewsView() {
             aria-label="Next day"
           >
             <ChevronRight size={18} />
-          </button>
-          <button
-            className="news-today"
-            onClick={() => changeDay(berlinToday())}
-          >
-            Today
           </button>
         </div>
         <span aria-live="polite">

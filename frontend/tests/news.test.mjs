@@ -2,8 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   berlinToday,
+  calendarDays,
   mergeReadingStatuses,
   shiftDay,
+  shiftMonth,
   summaryReady,
   articleUrl,
   validateNewsBrief,
@@ -55,6 +57,15 @@ test("calendar navigation handles month, year, leap day and DST boundaries", () 
   assert.equal(shiftDay("2026-03-01", -1), "2026-02-28");
   assert.equal(shiftDay("2028-02-28", 1), "2028-02-29");
   assert.equal(shiftDay("2026-03-29", 1), "2026-03-30");
+});
+
+test("the month grid starts on Monday and never spills into adjacent months", () => {
+  const leapMonth = calendarDays("2028-02");
+  assert.deepEqual(leapMonth.slice(0, 3), [null, "2028-02-01", "2028-02-02"]);
+  assert.equal(leapMonth.at(-1), "2028-02-29");
+  assert.equal(calendarDays("9999-12").at(-1), "9999-12-31");
+  assert.equal(shiftMonth("2026-12", 1), "2027-01");
+  assert.equal(shiftMonth("2027-01", -1), "2026-12");
 });
 
 test("only completed nonempty summaries can be played", () => {

@@ -15,6 +15,26 @@ export function shiftDay(day, amount) {
   return date.toISOString().slice(0, 10);
 }
 
+export function shiftMonth(month, amount) {
+  const first = new Date(`${month}-01T00:00:00Z`);
+  first.setUTCMonth(first.getUTCMonth() + amount);
+  return first.toISOString().slice(0, 7);
+}
+
+export function calendarDays(month) {
+  const firstDay = `${month}-01`;
+  const first = new Date(`${firstDay}T00:00:00Z`);
+  const leading = (first.getUTCDay() + 6) % 7;
+  const last = new Date(first);
+  last.setUTCMonth(first.getUTCMonth() + 1, 0);
+  return [
+    ...Array(leading).fill(null),
+    ...Array.from({ length: last.getUTCDate() }, (_, offset) =>
+      shiftDay(firstDay, offset),
+    ),
+  ];
+}
+
 export function summaryReady(story) {
   return story?.summary_status === "Ready" && Boolean(story.summary?.trim());
 }
