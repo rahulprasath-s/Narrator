@@ -421,7 +421,7 @@ def create_app(manager=None, speech_manager=None):
         index = dist / "index.html"
         if not index.is_file():
             raise HTTPException(503, "The React interface is not built yet. Use npm run dev or npm run build.")
-        return FileResponse(index)
+        return FileResponse(index, headers={"Cache-Control": "no-store"})
 
     return app
 

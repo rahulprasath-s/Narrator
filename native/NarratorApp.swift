@@ -5,6 +5,7 @@ import WebKit
 @main
 final class NarratorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private let studioURL = URL(string: "http://127.0.0.1:8000")!
+    private let studioBackground = NSColor(srgbRed: 17 / 255, green: 23 / 255, blue: 20 / 255, alpha: 1)
     private let server = Process()
     private let lifetime = Pipe()
     private let startup = Pipe()
@@ -48,6 +49,8 @@ final class NarratorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             defer: false
         )
         window.title = "Narrator"
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = studioBackground
         window.isReleasedWhenClosed = false
         let status = NSTextField(labelWithString: "Starting Narrator…")
         if let content = window.contentView {
@@ -111,21 +114,40 @@ final class NarratorApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     private func openStudio() {
-        let webView = WKWebView()
+        guard let content = window?.contentView else { return }
+        let webView = WKWebView(frame: content.bounds, configuration: WKWebViewConfiguration())
+        webView.autoresizingMask = [.width, .height]
+        webView.underPageBackgroundColor = studioBackground
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        window?.contentView = webView
+        webView.isHidden = true
+        content.addSubview(webView)
         self.webView = webView
-        webView.load(URLRequest(url: studioURL))
+        var page = URLComponents(url: studioURL, resolvingAgainstBaseURL: false)!
+        page.queryItems = [URLQueryItem(name: "launch", value: UUID().uuidString)]
+        webView.load(URLRequest(url: page.url!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15))
     }
 
     private func fail(_ message: String) {
         closing = true
         let alert = NSAlert()
-        alert.messageText = "Narrator server unavailable"
+        alert.messageText = "Narrator couldn’t open"
         alert.informativeText = message
         alert.runModal()
         NSApp.terminate(nil)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.isHidden = false
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard !closing, (error as NSError).code != NSURLErrorCancelled else { return }
+        fail("The studio could not load. \(error.localizedDescription)")
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if !closing { fail("WebKit stopped while displaying the studio. Reopen Narrator to try again.") }
     }
 
     func webView(

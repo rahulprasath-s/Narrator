@@ -2,6 +2,8 @@
 import os
 import time
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import httpx
@@ -175,6 +177,23 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/text", headers={**SESSION, "Origin": "https://foreign.example"},
                                           json={"text": "No request should run."}).status_code, 403)
         self.translator.assert_not_called()
+
+    def test_frontend_entry_point_is_not_cached(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            dist = root / "frontend" / "dist"
+            dist.mkdir(parents=True)
+            entry = dist / "index.html"
+            with patch("api.ROOT", root):
+                entry.write_text("Old studio", encoding="utf-8")
+                first = self.client.get("/")
+                entry.write_text("Updated studio", encoding="utf-8")
+                second = self.client.get("/", headers={"If-None-Match": first.headers["etag"]})
+
+        self.assertEqual(first.headers["cache-control"], "no-store")
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.text, "Updated studio")
+        self.assertEqual(second.headers["cache-control"], "no-store")
 
     def test_unexpected_errors_are_safe_to_display(self):
         self.translator.side_effect = Exception("Private implementation details")
