@@ -126,7 +126,7 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
       key,
       {
         'page_size': 100,
-        if (cursor != null) 'start_cursor': cursor,
+        'start_cursor': ?cursor,
         'filter': {
           'and': [
             {'property': 'Date', 'date': {'equals': date}},

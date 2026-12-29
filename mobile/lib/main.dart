@@ -261,10 +261,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
-      if (mounted) setState(() {
-        busy = false;
-        error = 'Could not save your credentials. Try again.';
-      });
+      if (mounted) {
+        setState(() {
+          busy = false;
+          error = 'Could not save your credentials. Try again.';
+        });
+      }
     }
   }
 
