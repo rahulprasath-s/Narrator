@@ -26,11 +26,9 @@ jobs:
           echo "$RUNNER_TEMP/narrator-flutter/bin" >> "$GITHUB_PATH"
 
       - name: Install Android build prerequisites
-        run: |
-          set +o pipefail
-          yes | sdkmanager --licenses > /dev/null
-          set -o pipefail
-          sdkmanager --install "platforms;android-37"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-37
 
       - name: Analyze and build arm64 APK
         run: |
