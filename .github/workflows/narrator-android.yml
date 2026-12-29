@@ -2,6 +2,11 @@ name: Build Narrator APK
 
 on:
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: Install alongside the standalone app for speech diagnostics
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +37,8 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Analyze and build arm64 APK
+        env:
+          ORG_GRADLE_PROJECT_narratorDiagnostics: ${{ inputs.diagnostics }}
         run: |
           flutter pub get
           flutter analyze lib
@@ -39,7 +46,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Narrator-Android-arm64
+          name: ${{ inputs.diagnostics && 'Narrator-Diagnostics-Android-arm64' || 'Narrator-Android-arm64' }}
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7

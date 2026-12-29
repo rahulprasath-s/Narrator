@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    val diagnostics = providers.gradleProperty("narratorDiagnostics").orNull == "true"
     namespace = "com.example.narrator_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -27,12 +28,16 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["narratorAppLabel"] = "Narrator"
     }
 
     buildTypes {
         release {
             // Install the sideload build alongside the earlier Flutter demo.
-            applicationIdSuffix = ".standalone"
+            applicationIdSuffix = if (diagnostics) ".diagnostics" else ".standalone"
+            if (diagnostics) {
+                manifestPlaceholders["narratorAppLabel"] = "Narrator Diagnostics"
+            }
             // The first sideload build uses the runner's debug signing key.
             signingConfig = signingConfigs.getByName("debug")
         }
