@@ -67,6 +67,7 @@ Future<void> _generateSpeech(String text, String model, String output) {
               dataDir: '$model/espeak-ng-data',
             ),
             numThreads: 2,
+            debug: false,
           ),
         ),
       );

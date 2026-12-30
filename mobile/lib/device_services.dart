@@ -4,12 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-const credentials = FlutterSecureStorage();
+const credentials = FlutterSecureStorage(
+  mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+);
 const nvidiaKeyName = 'nvidia_api_key';
 const notionKeyName = 'notion_api_key';
 const notionSourceName = 'notion_news_data_source_id';
 
-typedef BriefStory = ({int rank, String title, String source, String summary});
+typedef BriefStory = ({
+  String id,
+  int rank,
+  String title,
+  String source,
+  String summary,
+  String? status,
+});
 
 class ServiceError implements Exception {
   const ServiceError(this.message);
@@ -20,17 +29,18 @@ class ServiceError implements Exception {
   String toString() => message;
 }
 
-Future<Map<String, dynamic>> _post(
+Future<Map<String, dynamic>> _request(
   Uri uri,
   String key,
   Map<String, dynamic> body, {
   required String service,
   required Duration timeout,
+  String method = 'POST',
   Map<String, String> headers = const {},
 }) async {
   final client = http.Client();
   try {
-    final request = http.Request('POST', uri)
+    final request = http.Request(method, uri)
       ..followRedirects = false
       ..headers.addAll({
         'Authorization': 'Bearer $key',
@@ -44,10 +54,12 @@ Future<Map<String, dynamic>> _post(
         .timeout(timeout);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final hint = switch (response.statusCode) {
-        401 || 403 => 'Check the key and its permissions.',
-        404 => 'Check that your key has access to the selected resource.',
-        429 => 'Wait briefly and try again.',
+      final hint = switch ((method, response.statusCode)) {
+        ('PATCH', 403) => 'Enable Update content for your Narrator connection in Notion.',
+        ('PATCH', 400) => 'Check that this status option exists in Notion.',
+        (_, 401 || 403) => 'Check the key and its permissions.',
+        (_, 404) => 'Check that your key has access to the selected resource.',
+        (_, 429) => 'Wait briefly and try again.',
         _ => 'Try again in a moment.',
       };
       throw ServiceError('$service returned HTTP ${response.statusCode}. $hint');
@@ -66,7 +78,7 @@ Future<String> rewriteForListening(String text) async {
   }
 
   final instructions = await rootBundle.loadString('assets/studio_prompt.txt');
-  final data = await _post(
+  final data = await _request(
     Uri.https('integrate.api.nvidia.com', '/v1/chat/completions'),
     key,
     {
@@ -104,6 +116,42 @@ String _notionText(Map? property, String type) {
   return parts.map((part) => (part as Map)['plain_text'] as String? ?? '').join();
 }
 
+String? _notionStatus(Map properties) =>
+    ((properties['Status'] as Map?)?['status'] as Map?)?['name'] as String?;
+
+const _notionHeaders = {'Notion-Version': '2026-03-11'};
+
+Future<String> updateReadingStatus(String pageId, String status) async {
+  final key = await credentials.read(key: notionKeyName);
+  if (key == null || key.isEmpty) {
+    throw const ServiceError('Add your Notion connection in Settings.');
+  }
+  final page = await _request(
+    Uri(
+      scheme: 'https',
+      host: 'api.notion.com',
+      pathSegments: ['v1', 'pages', pageId],
+    ),
+    key,
+    {
+      'properties': {
+        'Status': {
+          'status': {'name': status},
+        },
+      },
+    },
+    method: 'PATCH',
+    service: 'Notion',
+    timeout: const Duration(seconds: 20),
+    headers: _notionHeaders,
+  );
+  final saved = _notionStatus(page['properties'] as Map);
+  if (saved == null) {
+    throw const ServiceError('Notion did not confirm the status. Refresh the brief to check it.');
+  }
+  return saved;
+}
+
 Future<List<BriefStory>> fetchBrief(DateTime day) async {
   final key = await credentials.read(key: notionKeyName);
   final source = await credentials.read(key: notionSourceName);
@@ -121,7 +169,7 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
   String? cursor;
 
   do {
-    final data = await _post(
+    final data = await _request(
       uri,
       key,
       {
@@ -136,7 +184,7 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
       },
       service: 'Notion',
       timeout: const Duration(seconds: 20),
-      headers: {'Notion-Version': '2026-03-11'},
+      headers: _notionHeaders,
     );
 
     for (final page in data['results'] as List) {
@@ -144,12 +192,14 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
       final rank = RegExp(r'\d+').stringMatch(_notionText(properties['Rank'] as Map?, 'rich_text'));
       final summary = _notionText(properties['Summary'] as Map?, 'rich_text');
       stories.add((
+        id: page['id'] as String,
         rank: int.tryParse(rank ?? '') ?? 999,
         title: _notionText(properties['Title'] as Map?, 'title'),
         source: ((properties['Source'] as Map?)?['select'] as Map?)?['name'] as String? ?? '',
         summary: summary.trim().isEmpty
             ? _notionText(properties['Description'] as Map?, 'rich_text')
             : summary,
+        status: _notionStatus(properties),
       ));
     }
 

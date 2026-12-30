@@ -1,12 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_services.dart';
 import 'narrator_theme.dart';
 import 'speech.dart';
 
+const _readingStatuses = {
+  'NOT YET': 'Not yet',
+  'In Progress': 'In progress',
+  'READ': 'Read',
+  'NOT INTERESTED': 'Not interested',
+};
+
 void main() {
   runApp(const MyApp());
 }
+
+const _offlineSpeechPreview =
+    kDebugMode && bool.fromEnvironment('NARRATOR_OFFLINE_SPEECH_PREVIEW');
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -17,7 +28,17 @@ class MyApp extends StatelessWidget {
       title: 'Narrator',
       theme: narratorTheme(),
       debugShowCheckedModeBanner: false,
-      home: const NarratorScreen(),
+      home: _offlineSpeechPreview
+          ? Scaffold(
+              appBar: AppBar(title: const Text('Offline speech preview')),
+              body: const Center(
+                child: SpeechButton(
+                  text: 'This is a test of offline narration.',
+                  label: 'Test offline speech',
+                ),
+              ),
+            )
+          : const NarratorScreen(),
     );
   }
 }
@@ -34,6 +55,8 @@ class _NarratorScreenState extends State<NarratorScreen> {
   int selectedTab = 0;
   DateTime selectedDay = DateUtils.dateOnly(DateTime.now());
   Future<List<BriefStory>>? brief;
+  final savedStatuses = <String, String>{};
+  final savingStatuses = <String>{};
   String? script;
   String? rewriteError;
   bool rewriting = false;
@@ -60,6 +83,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
     if (!mounted || day == null || day == selectedDay) return;
     setState(() {
       selectedDay = day;
+      savedStatuses.clear();
       brief = fetchBrief(day);
     });
   }
@@ -69,7 +93,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
       MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
     if (mounted && saved == true) {
-      setState(() => brief = fetchBrief(selectedDay));
+      refreshBrief();
     }
   }
 
@@ -97,7 +121,53 @@ class _NarratorScreenState extends State<NarratorScreen> {
     }
   }
 
-  void refreshBrief() => setState(() => brief = fetchBrief(selectedDay));
+  void refreshBrief() {
+    setState(() {
+      savedStatuses.clear();
+      brief = fetchBrief(selectedDay);
+    });
+  }
+
+  Future<void> saveReadingStatus(BriefStory story, String status) async {
+    if (savingStatuses.contains(story.id) ||
+        status == (savedStatuses[story.id] ?? story.status)) {
+      return;
+    }
+
+    setState(() => savingStatuses.add(story.id));
+    try {
+      final saved = await updateReadingStatus(story.id, status);
+      if (mounted) setState(() => savedStatuses[story.id] = saved);
+    } catch (error) {
+      if (mounted) {
+        final message = error is ServiceError
+            ? error.message
+            : 'Could not confirm the change. Refresh the brief to check the status.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => savingStatuses.remove(story.id));
+    }
+  }
+
+  Widget readingStatusMenu(BriefStory story) {
+    final status = savedStatuses[story.id] ?? story.status;
+    final saving = savingStatuses.contains(story.id);
+    return PopupMenuButton<String>(
+      tooltip: 'Change reading status',
+      initialValue: status ?? 'NOT YET',
+      enabled: !saving,
+      onSelected: (value) => saveReadingStatus(story, value),
+      itemBuilder: (context) => [
+        for (final option in _readingStatuses.entries)
+          PopupMenuItem(value: option.key, child: Text(option.value)),
+      ],
+      child: Chip(
+        avatar: Icon(saving ? Icons.sync : Icons.expand_more, size: 18),
+        label: Text(saving ? 'Saving…' : (_readingStatuses[status] ?? status ?? 'Not yet')),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +193,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            onPressed: openSettings,
+            onPressed: savingStatuses.isEmpty ? openSettings : null,
             icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 10),
@@ -201,7 +271,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
                   child: NarratorPanel(
                     padding: EdgeInsets.zero,
                     child: ExpansionTile(
-                      key: PageStorageKey((selectedDay, index)),
+                      key: PageStorageKey(story.id),
                       shape: const Border(),
                       collapsedShape: const Border(),
                       leading: Text(
@@ -224,7 +294,14 @@ class _NarratorScreenState extends State<NarratorScreen> {
                           style: const TextStyle(height: 1.6, fontSize: 16),
                         ),
                         const SizedBox(height: 10),
-                        SpeechButton(text: story.summary.isEmpty ? story.title : story.summary),
+                        Wrap(
+                          spacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            readingStatusMenu(story),
+                            SpeechButton(text: story.summary.isEmpty ? story.title : story.summary),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -245,7 +322,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: chooseDay,
+                      onPressed: savingStatuses.isEmpty ? chooseDay : null,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 46),
                         alignment: Alignment.centerLeft,
@@ -263,7 +340,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
                   const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Refresh brief',
-                    onPressed: refreshBrief,
+                    onPressed: savingStatuses.isEmpty ? refreshBrief : null,
                     icon: const Icon(Icons.refresh),
                   ),
                 ],
@@ -440,7 +517,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'Read-only Notion token'),
+                  decoration: const InputDecoration(labelText: 'Notion integration token'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
