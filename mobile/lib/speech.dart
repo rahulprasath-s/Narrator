@@ -180,12 +180,14 @@ class SpeechButton extends StatefulWidget {
     required this.text,
     this.label = 'Listen',
     this.showTranscript = false,
+    this.leading,
     super.key,
   });
 
   final String text;
   final String label;
   final bool showTranscript;
+  final Widget? leading;
 
   @override
   State<SpeechButton> createState() => _SpeechButtonState();
@@ -368,7 +370,13 @@ class _SpeechButtonState extends State<SpeechButton> {
         generating ? 'Preparing…' : (playing ? 'Stop' : widget.label),
       ),
     );
-    if (!widget.showTranscript) return control;
+    if (!widget.showTranscript) {
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        children: [?widget.leading, control],
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,6 +385,7 @@ class _SpeechButtonState extends State<SpeechButton> {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 10,
           children: [
+            ?widget.leading,
             control,
             if (player != null)
               Text(
@@ -389,7 +398,7 @@ class _SpeechButtonState extends State<SpeechButton> {
         ),
         const SizedBox(height: 8),
         if (words.isEmpty)
-          SelectableText(widget.text, style: _scriptStyle)
+          Text(widget.text, style: _scriptStyle)
         else
           TimedTranscript(
             text: widget.text,

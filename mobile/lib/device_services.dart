@@ -30,6 +30,7 @@ Future<void> saveCredential(String key, String value) async {
     await _keychain.write(key: key, value: value);
   }
 }
+
 const nvidiaKeyName = 'nvidia_api_key';
 const notionKeyName = 'notion_api_key';
 const notionSourceName = 'notion_news_data_source_id';
@@ -41,6 +42,7 @@ typedef BriefStory = ({
   int rank,
   String title,
   String source,
+  Uri? link,
   String summary,
   String? status,
 });
@@ -80,14 +82,17 @@ Future<Map<String, dynamic>> _request(
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final hint = switch ((method, response.statusCode)) {
-        ('PATCH', 403) => 'Enable Update content for your Narrator connection in Notion.',
+        ('PATCH', 403) =>
+          'Enable Update content for your Narrator connection in Notion.',
         ('PATCH', 400) => 'Check that this status option exists in Notion.',
         (_, 401 || 403) => 'Check the key and its permissions.',
         (_, 404) => 'Check that your key has access to the selected resource.',
         (_, 429) => 'Wait briefly and try again.',
         _ => 'Try again in a moment.',
       };
-      throw ServiceError('$service returned HTTP ${response.statusCode}. $hint');
+      throw ServiceError(
+        '$service returned HTTP ${response.statusCode}. $hint',
+      );
     }
 
     return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
@@ -96,37 +101,25 @@ Future<Map<String, dynamic>> _request(
   }
 }
 
-Future<String> rewriteForListening(String text) => _generateScript(
-  text,
-  promptAsset: 'assets/studio_prompt.txt',
-  maxTokens: 4096,
-);
-
-Future<String> generateEmailBrief(String sender, String subject, String body) {
+Future<String> generateEmailBrief(
+  String sender,
+  String subject,
+  String body,
+) async {
   final source = jsonEncode([
     {'sender': sender, 'subject': subject, 'body': body},
   ]);
   if (source.length > 40000) {
     throw const ServiceError('This newsletter is too long to summarize.');
   }
-  return _generateScript(
-    source,
-    promptAsset: 'assets/email_news_prompt.txt',
-    maxTokens: 1200,
-  );
-}
-
-Future<String> _generateScript(
-  String text, {
-  required String promptAsset,
-  required int maxTokens,
-}) async {
   final key = await readCredential(nvidiaKeyName);
   if (key == null || key.isEmpty) {
     throw const ServiceError('Add your NVIDIA API key in Settings.');
   }
 
-  final instructions = await rootBundle.loadString(promptAsset);
+  final instructions = await rootBundle.loadString(
+    'assets/email_news_prompt.txt',
+  );
   final data = await _request(
     Uri.https('integrate.api.nvidia.com', '/v1/chat/completions'),
     key,
@@ -134,10 +127,10 @@ Future<String> _generateScript(
       'model': 'nvidia/nemotron-3.5-super-vl-120b-a12b',
       'messages': [
         {'role': 'system', 'content': instructions},
-        {'role': 'user', 'content': text},
+        {'role': 'user', 'content': source},
       ],
       'temperature': 0.1,
-      'max_tokens': maxTokens,
+      'max_tokens': 1200,
       'stream': false,
       'chat_template_kwargs': {'enable_thinking': false},
     },
@@ -162,7 +155,9 @@ Future<String> _generateScript(
 
 String _notionText(Map? property, String type) {
   final parts = property?[type] as List? ?? const [];
-  return parts.map((part) => (part as Map)['plain_text'] as String? ?? '').join();
+  return parts
+      .map((part) => (part as Map)['plain_text'] as String? ?? '')
+      .join();
 }
 
 String? _notionStatus(Map properties) =>
@@ -196,7 +191,9 @@ Future<String> updateReadingStatus(String pageId, String status) async {
   );
   final saved = _notionStatus(page['properties'] as Map);
   if (saved == null) {
-    throw const ServiceError('Notion did not confirm the status. Refresh the brief to check it.');
+    throw const ServiceError(
+      'Notion did not confirm the status. Refresh the brief to check it.',
+    );
   }
   return saved;
 }
@@ -226,8 +223,14 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
         'start_cursor': ?cursor,
         'filter': {
           'and': [
-            {'property': 'Date', 'date': {'equals': date}},
-            {'property': 'Type', 'select': {'equals': 'NEWS'}},
+            {
+              'property': 'Date',
+              'date': {'equals': date},
+            },
+            {
+              'property': 'Type',
+              'select': {'equals': 'NEWS'},
+            },
           ],
         },
       },
@@ -237,19 +240,7 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
     );
 
     for (final page in data['results'] as List) {
-      final properties = page['properties'] as Map;
-      final rank = RegExp(r'\d+').stringMatch(_notionText(properties['Rank'] as Map?, 'rich_text'));
-      final summary = _notionText(properties['Summary'] as Map?, 'rich_text');
-      stories.add((
-        id: page['id'] as String,
-        rank: int.tryParse(rank ?? '') ?? 999,
-        title: _notionText(properties['Title'] as Map?, 'title'),
-        source: ((properties['Source'] as Map?)?['select'] as Map?)?['name'] as String? ?? '',
-        summary: summary.trim().isEmpty
-            ? _notionText(properties['Description'] as Map?, 'rich_text')
-            : summary,
-        status: _notionStatus(properties),
-      ));
+      stories.add(parseBriefStory(page as Map));
     }
 
     final next = data['next_cursor'] as String?;
@@ -261,4 +252,37 @@ Future<List<BriefStory>> fetchBrief(DateTime day) async {
 
   stories.sort((a, b) => a.rank.compareTo(b.rank));
   return stories.take(10).toList();
+}
+
+BriefStory parseBriefStory(Map page) {
+  final properties = page['properties'] as Map;
+  final rank = RegExp(r'\d+')
+      .stringMatch(_notionText(properties['Rank'] as Map?, 'rich_text'));
+  final summary = _notionText(properties['Summary'] as Map?, 'rich_text');
+  final link = Uri.tryParse(
+    ((properties['Link'] as Map?)?['url'] as String? ?? '').trim(),
+  );
+  return (
+    id: page['id'] as String,
+    rank: int.tryParse(rank ?? '') ?? 999,
+    title: _notionText(properties['Title'] as Map?, 'title'),
+    source:
+        ((properties['Source'] as Map?)?['select'] as Map?)?['name']
+            as String? ??
+        '',
+    link:
+        link != null &&
+            (link.scheme == 'https' || link.scheme == 'http') &&
+            link.host.isNotEmpty &&
+            link.userInfo.isEmpty
+        ? link
+        : null,
+    summary:
+        (summary.trim().isEmpty
+                ? _notionText(properties['Description'] as Map?, 'rich_text')
+                : summary)
+            .trim()
+            .replaceAll(RegExp(r'\n(?:[ \t\r]*\n)+'), '\n\n'),
+    status: _notionStatus(properties),
+  );
 }

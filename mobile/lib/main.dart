@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import 'device_services.dart';
 import 'email_news.dart';
 import 'narrator_theme.dart';
@@ -46,33 +48,32 @@ class MyApp extends StatelessWidget {
 }
 
 class NarratorScreen extends StatefulWidget {
-  const NarratorScreen({super.key});
+  const NarratorScreen({
+    super.key,
+    this.loadBrief = fetchBrief,
+    this.openLink = _openLink,
+  });
+
+  final Future<List<BriefStory>> Function(DateTime) loadBrief;
+  final Future<bool> Function(Uri) openLink;
+
+  static Future<bool> _openLink(Uri url) =>
+      launchUrl(url, mode: LaunchMode.externalApplication);
 
   @override
   State<NarratorScreen> createState() => _NarratorScreenState();
 }
 
 class _NarratorScreenState extends State<NarratorScreen> {
-  final passage = TextEditingController();
   int selectedTab = 0;
   DateTime selectedDay = DateUtils.dateOnly(DateTime.now());
   Future<List<BriefStory>>? brief;
   final savedStatuses = <String, String>{};
   final savingStatuses = <String>{};
-  String? script;
-  String? rewriteError;
-  bool rewriting = false;
-
   @override
   void initState() {
     super.initState();
-    brief = fetchBrief(selectedDay);
-  }
-
-  @override
-  void dispose() {
-    passage.dispose();
-    super.dispose();
+    brief = widget.loadBrief(selectedDay);
   }
 
   Future<void> chooseDay() async {
@@ -86,47 +87,22 @@ class _NarratorScreenState extends State<NarratorScreen> {
     setState(() {
       selectedDay = day;
       savedStatuses.clear();
-      brief = fetchBrief(day);
+      brief = widget.loadBrief(day);
     });
   }
 
   Future<void> openSettings() async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-    );
+    final saved = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const SettingsScreen()));
     if (mounted && saved == true) {
       refreshBrief();
-    }
-  }
-
-  Future<void> rewrite() async {
-    final text = passage.text.trim();
-    if (text.isEmpty) return;
-    setState(() {
-      rewriting = true;
-      script = null;
-      rewriteError = null;
-    });
-    try {
-      final result = await rewriteForListening(text);
-      if (mounted) setState(() => script = result);
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          rewriteError = error is ServiceError
-              ? error.message
-              : 'Could not reach NVIDIA or read its response. Try again.';
-        });
-      }
-    } finally {
-      if (mounted) setState(() => rewriting = false);
     }
   }
 
   void refreshBrief() {
     setState(() {
       savedStatuses.clear();
-      brief = fetchBrief(selectedDay);
+      brief = widget.loadBrief(selectedDay);
     });
   }
 
@@ -145,7 +121,8 @@ class _NarratorScreenState extends State<NarratorScreen> {
         final message = error is ServiceError
             ? error.message
             : 'Could not confirm the change. Refresh the brief to check the status.';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       if (mounted) setState(() => savingStatuses.remove(story.id));
@@ -166,7 +143,11 @@ class _NarratorScreenState extends State<NarratorScreen> {
       ],
       child: Chip(
         avatar: Icon(saving ? Icons.sync : Icons.expand_more, size: 18),
-        label: Text(saving ? 'Saving…' : (_readingStatuses[status] ?? status ?? 'Not yet')),
+        label: Text(
+          saving
+              ? 'Saving…'
+              : (_readingStatuses[status] ?? status ?? 'Not yet'),
+        ),
       ),
     );
   }
@@ -176,20 +157,19 @@ class _NarratorScreenState extends State<NarratorScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
-        title: const Row(
+        title: Row(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: narratorMint,
-                borderRadius: BorderRadius.all(Radius.circular(11)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(7),
-                child: Icon(Icons.graphic_eq, size: 21, color: narratorBackground),
-              ),
+            Image.asset(
+              'assets/narrator.png',
+              width: 38,
+              height: 38,
+              excludeFromSemantics: true,
             ),
-            SizedBox(width: 11),
-            Text('Narrator', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(width: 11),
+            const Text(
+              'Narrator',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ],
         ),
         actions: [
@@ -218,11 +198,6 @@ class _NarratorScreenState extends State<NarratorScreen> {
             selectedIcon: Icon(Icons.mail),
             label: 'Email News',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.graphic_eq),
-            selectedIcon: Icon(Icons.graphic_eq),
-            label: 'Studio',
-          ),
         ],
       ),
       body: SafeArea(
@@ -237,11 +212,44 @@ class _NarratorScreenState extends State<NarratorScreen> {
               children: [
                 buildBrief(context),
                 EmailNewsScreen(onOpenSettings: openSettings),
-                buildStudio(context),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget? sourceLabel(BriefStory story) {
+    final url = story.link;
+    if (url == null) {
+      return story.source.isEmpty
+          ? null
+          : Text(story.source, style: const TextStyle(color: narratorMuted));
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          alignment: Alignment.centerLeft,
+        ),
+        icon: const Icon(Icons.open_in_new, size: 15),
+        label: Text(story.source.isEmpty ? url.host : story.source),
+        onPressed: () async {
+          try {
+            if (await widget.openLink(url)) return;
+          } catch (_) {
+            // The device may not have a browser available.
+          }
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Could not open the article in your browser.'),
+              ),
+            );
+          }
+        },
       ),
     );
   }
@@ -260,9 +268,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
           final error = snapshot.error;
           content = NarratorPanel(
             child: Text(
-              error is ServiceError
-                  ? error.message
-                  : 'Could not load the brief. Check your connection and retry.',
+              error is ServiceError ? error.message : 'Could not load the brief. Check your connection and retry.',
             ),
           );
         } else if (snapshot.data case final stories? when stories.isNotEmpty) {
@@ -273,7 +279,10 @@ class _NarratorScreenState extends State<NarratorScreen> {
                 padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
                 child: Text(
                   '${stories.length} ${stories.length == 1 ? 'story' : 'stories'}',
-                  style: const TextStyle(color: narratorMuted, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: narratorMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               for (final (index, story) in stories.indexed)
@@ -287,24 +296,35 @@ class _NarratorScreenState extends State<NarratorScreen> {
                       collapsedShape: const Border(),
                       leading: Text(
                         '${index + 1}'.padLeft(2, '0'),
-                        style: const TextStyle(color: narratorMint, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          color: narratorMint,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       title: Text(
                         story.title,
-                        style: const TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      subtitle: story.source.isEmpty
-                          ? null
-                          : Text(story.source, style: const TextStyle(color: narratorMuted)),
-                      tilePadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8),
+                      subtitle: sourceLabel(story),
+                      tilePadding: const EdgeInsets.symmetric(
+                        horizontal: 17,
+                        vertical: 8,
+                      ),
                       childrenPadding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        readingStatusMenu(story),
-                        if (story.summary.isEmpty) const Text('No summary available.'),
+                        if (story.summary.isEmpty)
+                          const Text('No summary available.'),
                         SpeechButton(
-                          text: story.summary.isEmpty ? story.title : story.summary,
+                          text: story.summary.isEmpty
+                              ? story.title
+                              : story.summary,
                           showTranscript: story.summary.isNotEmpty,
+                          leading: readingStatusMenu(story),
                         ),
                       ],
                     ),
@@ -313,7 +333,9 @@ class _NarratorScreenState extends State<NarratorScreen> {
             ],
           );
         } else {
-          content = const NarratorPanel(child: Text('No stories for this date.'));
+          content = const NarratorPanel(
+            child: Text('No stories for this date.'),
+          );
         }
 
         return ListView(
@@ -357,69 +379,6 @@ class _NarratorScreenState extends State<NarratorScreen> {
       },
     );
   }
-
-  Widget buildStudio(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-      children: [
-        const NarratorHero(
-          title: 'Studio',
-          icon: Icons.graphic_eq,
-          child: Text(
-            'Paste text to listen offline, or rewrite it with NVIDIA.',
-            style: TextStyle(color: narratorMuted, height: 1.45, fontSize: 15),
-          ),
-        ),
-        const SizedBox(height: 16),
-        NarratorPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: passage,
-                minLines: 5,
-                maxLines: 12,
-                decoration: const InputDecoration(labelText: 'Paste a passage'),
-              ),
-              const SizedBox(height: 14),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: passage,
-                builder: (context, value, child) => Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: rewriting || value.text.trim().isEmpty ? null : rewrite,
-                      icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                      label: Text(rewriting ? 'Rewriting…' : 'Rewrite for listening'),
-                    ),
-                    SpeechButton(text: value.text),
-                  ],
-                ),
-              ),
-              if (rewriteError case final error?) ...[
-                const SizedBox(height: 10),
-                Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ],
-            ],
-          ),
-        ),
-        if (script case final result?) ...[
-          const SizedBox(height: 16),
-          NarratorPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Listening script', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 10),
-                SpeechButton(text: result, showTranscript: true),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
 }
 
 class SettingsScreen extends StatefulWidget {
@@ -461,7 +420,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> save() async {
-    final values = fields.map((key, controller) => MapEntry(key, controller.text.trim()));
+    final values = fields.map(
+      (key, controller) => MapEntry(key, controller.text.trim()),
+    );
     setState(() {
       busy = true;
       error = null;
@@ -500,7 +461,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Connections', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'Connections',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 if (useSessionCredentials) ...[
                   const SizedBox(height: 8),
                   const Text(
@@ -515,7 +479,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'NVIDIA API key'),
+                  decoration: const InputDecoration(
+                    labelText: 'NVIDIA API key',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -524,7 +490,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'Notion integration token'),
+                  decoration: const InputDecoration(
+                    labelText: 'Notion integration token',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -532,7 +500,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   enabled: !busy,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'Notion data source ID'),
+                  decoration: const InputDecoration(
+                    labelText: 'Notion data source ID',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -550,11 +520,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(labelText: 'Google app password'),
+                  decoration: const InputDecoration(
+                    labelText: 'Google app password',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (error case final message?) Text(message),
-                FilledButton(onPressed: busy ? null : save, child: const Text('Save')),
+                FilledButton(
+                  onPressed: busy ? null : save,
+                  child: const Text('Save'),
+                ),
               ],
             ),
           ),
@@ -563,7 +538,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Offline speech', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
+                Text(
+                  'Offline speech',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
+                ),
                 SizedBox(height: 5),
                 Text('KittenTTS Nano', style: TextStyle(color: narratorMuted)),
                 SizedBox(height: 8),
