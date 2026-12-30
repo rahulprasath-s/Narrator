@@ -1,15 +1,40 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-const credentials = FlutterSecureStorage(
+const _keychain = FlutterSecureStorage(
   mOptions: MacOsOptions(usesDataProtectionKeychain: false),
 );
+final useSessionCredentials =
+    kDebugMode &&
+    defaultTargetPlatform == TargetPlatform.macOS &&
+    const bool.fromEnvironment('NARRATOR_SESSION_CREDENTIALS');
+final _sessionCredentials = <String, String>{};
+
+Future<String?> readCredential(String key) async =>
+    useSessionCredentials ? _sessionCredentials[key] : _keychain.read(key: key);
+
+Future<void> saveCredential(String key, String value) async {
+  if (useSessionCredentials) {
+    if (value.isEmpty) {
+      _sessionCredentials.remove(key);
+    } else {
+      _sessionCredentials[key] = value;
+    }
+  } else if (value.isEmpty) {
+    await _keychain.delete(key: key);
+  } else {
+    await _keychain.write(key: key, value: value);
+  }
+}
 const nvidiaKeyName = 'nvidia_api_key';
 const notionKeyName = 'notion_api_key';
 const notionSourceName = 'notion_news_data_source_id';
+const gmailAddressName = 'gmail_address';
+const gmailAppPasswordName = 'gmail_app_password';
 
 typedef BriefStory = ({
   String id,
@@ -71,13 +96,37 @@ Future<Map<String, dynamic>> _request(
   }
 }
 
-Future<String> rewriteForListening(String text) async {
-  final key = await credentials.read(key: nvidiaKeyName);
+Future<String> rewriteForListening(String text) => _generateScript(
+  text,
+  promptAsset: 'assets/studio_prompt.txt',
+  maxTokens: 4096,
+);
+
+Future<String> generateEmailBrief(String sender, String subject, String body) {
+  final source = jsonEncode([
+    {'sender': sender, 'subject': subject, 'body': body},
+  ]);
+  if (source.length > 40000) {
+    throw const ServiceError('This newsletter is too long to summarize.');
+  }
+  return _generateScript(
+    source,
+    promptAsset: 'assets/email_news_prompt.txt',
+    maxTokens: 1200,
+  );
+}
+
+Future<String> _generateScript(
+  String text, {
+  required String promptAsset,
+  required int maxTokens,
+}) async {
+  final key = await readCredential(nvidiaKeyName);
   if (key == null || key.isEmpty) {
     throw const ServiceError('Add your NVIDIA API key in Settings.');
   }
 
-  final instructions = await rootBundle.loadString('assets/studio_prompt.txt');
+  final instructions = await rootBundle.loadString(promptAsset);
   final data = await _request(
     Uri.https('integrate.api.nvidia.com', '/v1/chat/completions'),
     key,
@@ -88,7 +137,7 @@ Future<String> rewriteForListening(String text) async {
         {'role': 'user', 'content': text},
       ],
       'temperature': 0.1,
-      'max_tokens': 4096,
+      'max_tokens': maxTokens,
       'stream': false,
       'chat_template_kwargs': {'enable_thinking': false},
     },
@@ -122,7 +171,7 @@ String? _notionStatus(Map properties) =>
 const _notionHeaders = {'Notion-Version': '2026-03-11'};
 
 Future<String> updateReadingStatus(String pageId, String status) async {
-  final key = await credentials.read(key: notionKeyName);
+  final key = await readCredential(notionKeyName);
   if (key == null || key.isEmpty) {
     throw const ServiceError('Add your Notion connection in Settings.');
   }
@@ -153,8 +202,8 @@ Future<String> updateReadingStatus(String pageId, String status) async {
 }
 
 Future<List<BriefStory>> fetchBrief(DateTime day) async {
-  final key = await credentials.read(key: notionKeyName);
-  final source = await credentials.read(key: notionSourceName);
+  final key = await readCredential(notionKeyName);
+  final source = await readCredential(notionSourceName);
   if (key == null || key.isEmpty || source == null || source.isEmpty) {
     throw const ServiceError('Add your Notion connection in Settings.');
   }

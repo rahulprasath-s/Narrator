@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_services.dart';
+import 'email_news.dart';
 import 'narrator_theme.dart';
 import 'speech.dart';
 
@@ -33,6 +34,7 @@ class MyApp extends StatelessWidget {
               appBar: AppBar(title: const Text('Offline speech preview')),
               body: const Center(
                 child: SpeechButton(
+                  showTranscript: true,
                   text: 'This is a test of offline narration.',
                   label: 'Test offline speech',
                 ),
@@ -212,6 +214,11 @@ class _NarratorScreenState extends State<NarratorScreen> {
             label: 'AI Brief',
           ),
           NavigationDestination(
+            icon: Icon(Icons.mail_outline),
+            selectedIcon: Icon(Icons.mail),
+            label: 'Email News',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.graphic_eq),
             selectedIcon: Icon(Icons.graphic_eq),
             label: 'Studio',
@@ -227,7 +234,11 @@ class _NarratorScreenState extends State<NarratorScreen> {
             child: IndexedStack(
               index: selectedTab,
               sizing: StackFit.expand,
-              children: [buildBrief(context), buildStudio(context)],
+              children: [
+                buildBrief(context),
+                EmailNewsScreen(onOpenSettings: openSettings),
+                buildStudio(context),
+              ],
             ),
           ),
         ),
@@ -289,18 +300,11 @@ class _NarratorScreenState extends State<NarratorScreen> {
                       childrenPadding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          story.summary.isEmpty ? 'No summary available.' : story.summary,
-                          style: const TextStyle(height: 1.6, fontSize: 16),
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 10,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            readingStatusMenu(story),
-                            SpeechButton(text: story.summary.isEmpty ? story.title : story.summary),
-                          ],
+                        readingStatusMenu(story),
+                        if (story.summary.isEmpty) const Text('No summary available.'),
+                        SpeechButton(
+                          text: story.summary.isEmpty ? story.title : story.summary,
+                          showTranscript: story.summary.isNotEmpty,
                         ),
                       ],
                     ),
@@ -408,9 +412,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
               children: [
                 Text('Listening script', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 10),
-                SpeechButton(text: result),
-                const SizedBox(height: 10),
-                SelectableText(result, style: const TextStyle(height: 1.6, fontSize: 16)),
+                SpeechButton(text: result, showTranscript: true),
               ],
             ),
           ),
@@ -432,6 +434,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     nvidiaKeyName: TextEditingController(),
     notionKeyName: TextEditingController(),
     notionSourceName: TextEditingController(),
+    gmailAddressName: TextEditingController(),
+    gmailAppPasswordName: TextEditingController(),
   };
   bool busy = true;
   String? error;
@@ -445,7 +449,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> load() async {
     try {
       for (final entry in fields.entries) {
-        final value = await credentials.read(key: entry.key);
+        final value = await readCredential(entry.key);
         if (!mounted) return;
         entry.value.text = value ?? '';
       }
@@ -464,11 +468,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     try {
       for (final entry in values.entries) {
-        if (entry.value.isEmpty) {
-          await credentials.delete(key: entry.key);
-        } else {
-          await credentials.write(key: entry.key, value: entry.value);
-        }
+        await saveCredential(entry.key, entry.value);
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
@@ -501,6 +501,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('Connections', style: Theme.of(context).textTheme.titleLarge),
+                if (useSessionCredentials) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Credentials entered here are cleared when you quit this preview.',
+                    style: TextStyle(color: narratorMuted),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   controller: fields[nvidiaKeyName],
@@ -526,6 +533,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   autocorrect: false,
                   enableSuggestions: false,
                   decoration: const InputDecoration(labelText: 'Notion data source ID'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: fields[gmailAddressName],
+                  enabled: !busy,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Gmail address'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: fields[gmailAppPasswordName],
+                  enabled: !busy,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: const InputDecoration(labelText: 'Google app password'),
                 ),
                 const SizedBox(height: 16),
                 if (error case final message?) Text(message),
