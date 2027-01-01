@@ -9,3 +9,12 @@ frontend/dist/
 .narrator-native/
 .narrator-tts/
 extracted_article.txt
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json

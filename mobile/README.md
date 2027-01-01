@@ -1,17 +1,35 @@
-# narrator_mobile
+# Narrator for Android
 
-A new Flutter project.
+The Flutter app reads AI Brief from Notion, fetches newsletters over Gmail IMAP and sends a selected issue to NVIDIA NIM for summarization. KittenTTS Nano and the word alignment model run on the device. Tap a word to move playback to that point. Timing is approximate.
 
-## Getting Started
+## Build the APK
 
-This project is a starting point for a Flutter application.
+Use a Flutter SDK with Dart 3.14 or compatible, a JDK and the Android SDK. The [Android workflow](../.github/workflows/narrator-android.yml) pins the toolchain used by CI. From the repository root, run
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+cd mobile
+flutter pub get
+flutter analyze lib test
+flutter test
+flutter build apk --release --target-platform android-arm64
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+The arm64 APK is at `mobile/build/app/outputs/flutter-apk/app-release.apk` relative to the repository root. For a connected phone, use `flutter devices` and `flutter run -d DEVICE_ID` instead.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+To build without installing Android Studio, enable Actions in your fork and manually run **Build Narrator APK**. Download and unzip the artifact from that run. The optional diagnostics variant installs alongside the standalone app.
+
+These builds use a debug signing key for sideloading. A new CI runner can generate a different key, preventing an in-place update. Uninstalling clears saved settings. Configure your own stable signing key and application ID before distributing builds.
+
+## First launch
+
+Open **Settings → Connections**. Enter the [credentials](../README.md#connections) you want to use and save. No Cloudflare Worker or companion Mac is required. The app uses device secure storage. Read status changes write to the connected Notion data source.
+
+## Mac preview
+
+With Flutter and Xcode set up for macOS, run `flutter run -d macos` from this directory. To keep test credentials only in memory during a debug session, add `--dart-define=NARRATOR_SESSION_CREDENTIALS=true`. The [desktop Studio](../docs/mac.md) is a separate application.
+
+## Native iPad build
+
+The [iPad workflow](../.github/workflows/narrator-ipad.yml) builds and checks an **unsigned** iOS package. Installing it on a physical iPad requires Apple signing and provisioning. For a local device build, configure the Runner target in Xcode with your team and a unique bundle ID, then run Flutter against the connected device.
+
+For the text-only Home Screen version with Google sign-in, follow the [iPad web guide](../narrator-ipad/README.md).

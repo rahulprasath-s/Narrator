@@ -1,68 +1,66 @@
+<p align="center"><img src="frontend/public/favicon.svg" width="72" alt="Narrator logo"></p>
+
 # Narrator
 
-**Complex ideas, made for listening.**
+Read your daily AI headlines, turn a newsletter into a short briefing, or listen to a paper while following the text. Narrator connects to your own Notion database and Gmail inbox. It uses NVIDIA NIM for rewriting and summarization and runs speech synthesis locally on Mac and Android.
 
-Narrator turns demanding writing and saved AI news summaries into a focused reading and listening experience. Bring a philosophical passage, an academic paper, or a daily news brief, then follow it at your own pace.
+## Choose a version
 
-The aim is clarity without losing the thinking behind an idea. Narrator uses NVIDIA NIM to preserve arguments, qualifications, and important distinctions while replacing unnecessary jargon with everyday language and concrete examples. The result is written for spoken delivery, with shorter sentences and natural transitions.
+| Platform | What you can do | Get started |
+| --- | --- | --- |
+| **Mac** | Read and listen to news, track daily progress, and turn PDFs or pasted text into spoken scripts in Studio. | [Install the Mac app](docs/mac.md) |
+| **Android** | Browse stories, update Notion, summarize email, and tap a highlighted word to jump through offline audio. | [Build the standalone APK](mobile/README.md) |
+| **iPad** | Read AI Brief and generate Email News summaries in a Home Screen web app. A Cloudflare Worker handles requests while your Mac is off. | [Deploy the iPad web app](narrator-ipad/README.md) |
 
-## Narrator on macOS
+The iPad web app is text-only. There is also an [unsigned native iPad build](mobile/README.md#native-ipad-build) for developers who want to use Flutter and Apple signing.
 
-**Narrator.app** gives the studio its own Mac window and a Dock icon. Opening it starts the local server. Closing the window or pressing **⌘Q** stops the server and releases port 8000.
+## How it works
 
-- **Desktop** uses Swift and AppKit for the window and app lifecycle, with WebKit’s `WKWebView` to display the studio.
-- **Frontend** uses React and Vite. The launcher loads the production build.
-- **Backend** uses Python and FastAPI. Uvicorn serves both the built frontend and the API at `127.0.0.1:8000`.
+- **AI Brief** shows ranked stories for a date. Expand a headline to read the saved summary and open the original source. Mark it **Read**, **Not yet**, **In progress**, or **Not interested**. Devices connected to the same Notion data source see the change when they refresh.
+- **Email News** looks for supported newsletters in the last 14 days of your inbox. Choose **Generate brief** to send the selected newsletter to NVIDIA NIM. The inbox is opened read-only.
+- **Local speech** uses KittenTTS Nano. Android bundles the model. Mac Studio downloads it on first use. Fetching news and generating AI summaries still require internet access.
 
-From a working Narrator checkout on macOS 13 or later, run `bash scripts/install-macos-app.sh` to build and install the app in `~/Applications`. Open it from Finder or drag it to the Dock. Stop any development server using port 8000 before launching it. Rerun the installer after frontend or launcher changes.
+## Connections
 
-## From documents to understanding
+Bring your own accounts. You can use the native clients without deploying the iPad backend.
 
-Upload a text-based PDF to begin translation automatically, or paste a passage directly. PDF extraction happens locally, using layout and font-size rules to identify likely headers, footers, page numbers, and footnotes. The extracted source and removed lines remain available for review.
+| Feature | What to provide |
+| --- | --- |
+| AI Brief | A Notion integration token and **data source ID**. Share the source with the integration and enable reading and updating content for status sync. |
+| Email News | Your Gmail address and a Google app password for IMAP. Use an account that supports app passwords. |
+| AI summaries and Studio | An NVIDIA NIM API key with access to the configured model. |
+| iPad web sign-in | A Firebase web app with Google sign-in and a Cloudflare Worker configured for one owner's Firebase UID. |
 
-The React studio brings the original text, spoken translation, and playback controls into one quiet workspace. Longer documents are translated in sections, and failed translation jobs can resume from completed sections. Translations can be copied or downloaded to keep.
+Use [AI-Daily-Brief](https://github.com/rahulprasath-s/AI-Daily-Brief) or populate a compatible Notion data source yourself. Narrator reads existing summaries. For a matching story, set `Type` (select) to `NEWS` and fill in `Date` (date), `Title` (title), `Rank` and `Summary` (rich text), `Source` (select), `Link` (URL), and `Status` (status). Use the exact status names `NOT YET`, `In Progress`, `READ`, and `NOT INTERESTED`. For ready summaries set `Summary Status` (select) to `Ready`.
 
-Studio rewrites send the extracted PDF text or pasted passage to NVIDIA NIM. Studio and Email News use `NVIDIA_API_KEY` from the local `.env`, or `NVIDIA_NIM_API_KEY` if set. The optional `NVIDIA_STUDIO_MODEL` and `NVIDIA_EMAIL_MODEL` settings override the model for each feature separately.
+## Privacy
 
-PDF cleanup is heuristic, and generated explanations can make mistakes. Scanned PDFs require OCR, which this version does not provide. The original source remains the reference for checking an interpretation.
+Mac Studio reads credentials from a local [environment file](.env.example). Flutter stores them in device secure storage. The iPad web app keeps service credentials in Cloudflare Worker secrets and checks Firebase identity before serving private data. Anyone hosting their own instance should configure their own accounts.
 
-## Your daily AI brief
+PDF extraction runs locally. Rewriting sends extracted text or pasted passages to NVIDIA. Email summarization sends the selected newsletter. Review generated content against its source. Keep credentials, private messages, and personal documents out of commits and issue reports.
 
-Narrator connects to the Notion database populated by [AI-Daily-Brief](https://github.com/rahulprasath-s/AI-Daily-Brief). Choose a date to browse its ranked stories in a table, inspect summary and reading statuses, and open the original articles.
+## Development
 
-Click **Calendar** beside **Refresh** to open the monthly progress view. It shows a ten-segment meter and a count such as **7/10** for each day with a brief. Use the arrows to browse months. Picking a date or selecting **Today** opens that day's brief and closes the calendar.
+Clone the project, then follow the platform guide above. Each JavaScript project has its own lockfile.
 
-Among the day's top ten stories, every assigned status beyond **Not yet** counts toward progress, including **Read**, **In progress**, and **Not interested**. Blank statuses and **Not yet** contribute zero. Changes to the selected brief update its meter as Narrator syncs with Notion. Use **Refresh** to reload progress for the displayed month.
+```sh
+git clone https://github.com/rahulprasath-s/Narrator.git
+cd Narrator
+```
 
-Select a story to read its saved summary and listen to it. Article extraction and summarization happen in AI-Daily-Brief. Narrator reads the saved results directly from Notion. Stories with pending, failed, or unavailable summaries retain their status rather than being presented as finished briefings.
+After the Mac setup, run the desktop checks from the repository root.
 
-Use **Previous story** and **Next story** at the bottom of the story panel to browse every Notion entry for the selected date in table order, including stories without a ready summary. The buttons disable at the start and end of the list. Choosing another story stops the current playback.
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest discover -s tests
+npm test
+npm run build
+```
 
-Click **Play Today’s Brief** to listen to the day's ready summaries in rank order. Narrator generates one recording at a time with your selected voice and advances when each story ends. The queue controls let you skip between ready summaries or stop the brief. If a recording fails, retry it in the player or skip to the next story.
+For contributions, include the platform, reproduction steps and tests you ran. Use synthetic mail and news fixtures. The [Worker tests](narrator-notion-bridge/test) cover authenticated routes, read-only inbox access and request construction.
 
-**Resume brief** continues from the saved story and word in the same browser. Progress is saved separately for each date. To resume an older brief after reloading, select its date first. An edited summary starts at its first word, and finishing a brief clears that day's progress.
+## License
 
-Use **Reading status** in the story reader or the news table to mark a story as Read, Not yet, Not interested, or In progress. Narrator saves that choice to Notion. Edits made in Notion appear when you return to Narrator or on its next 30-second check while the tab is visible. The Notion connection needs permission to update content.
+Copyright © Rahulprasath Selvaraj and Narrator contributors.
 
-## Email News
-
-Open **Email News** to see up to eight matching newsletters from the last 14 days in your Gmail inbox. Narrator checks only the configured senders and filters shared addresses such as LinkedIn by newsletter identity. It reads via IMAP without marking messages as read and skips duplicate messages and identical bodies within each fetch.
-
-Each newsletter has its own **Generate brief** button. NVIDIA NIM receives the text of that newsletter when you click. The brief keeps substantive AI developments, explains their practical implications, and preserves useful details and caveats. It leaves out ads, unrelated stories, and passing AI mentions. Rich issues get a fuller brief, while sparse issues stay short. Use **Generate audio** below the brief to listen locally with Luna or Hugo.
-
-Gmail and NVIDIA credentials stay in the local `.env` file. An opened Email News view keeps its generated briefs available in memory so you can reopen them during that visit without another NVIDIA request.
-
-## Free, local neural speech
-
-Listening uses **Luna** and **Hugo** from [KittenTTS Nano](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8), a compact fifteen-million-parameter model running on the Python server's CPU. Preview either voice before listening. The browser plays a generated recording, so voice selection works consistently across Chrome and Safari.
-
-Open a spoken script or a saved news summary, choose a voice, and click **Generate audio**. Narrator prepares the recording on demand and starts playback. Switching voices stops playback and keeps your reading position. Click **Generate audio** again to hear the newly selected voice.
-
-- Continuous playback with pause and resume.
-- Seven-word highlighting driven by the audio clock and model-predicted phoneme timings mapped to the original words. Highlight groups do not split playback into separate clips.
-- A draggable word-position bar and forward/back controls that seek within the same recording.
-- A playback speed dropdown with 0.5×, 0.75×, 1.0×, 1.25×, 1.5×, 1.75×, and 2.0×. Speed changes apply immediately without regenerating speech.
-
-The approximately twenty-five-megabyte model is downloaded once and cached locally in an ignored model directory. Speech inference is free and runs offline after that download, without a speech API key, GPU, or PyTorch. Word timings are predictions for listening navigation, not forced alignment.
-
-The downloaded model remains cached between sessions. Uploaded documents, translations, and generated recordings are held temporarily in memory on the Python server, not stored as a permanent library. Download translations you want to retain.
+Narrator's original code is available under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`), without warranty. Bundled models and third-party components retain their own licenses. See [Third-party notices](THIRD_PARTY.md).
