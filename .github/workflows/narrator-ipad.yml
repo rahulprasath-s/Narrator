@@ -29,10 +29,11 @@ jobs:
       - name: Verify iPad support and offline resources
         run: |
           cd build/ios/iphoneos
+          set -x
           app=Runner.app
           plutil -extract UIDeviceFamily json -o - "$app/Info.plist" | grep -q '2'
           test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = Narrator
-          lipo -verify_arch arm64 "$app/Runner"
+          lipo "$app/Runner" -verify_arch arm64
           test -f "$app/Frameworks/SherpaOnnxC.framework/SherpaOnnxC"
           assets="$app/Frameworks/App.framework/flutter_assets/assets"
           test -s "$assets/email_news_prompt.txt"
