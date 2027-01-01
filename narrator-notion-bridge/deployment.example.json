@@ -1,0 +1,5 @@
+{
+	"firebaseProject": "your-firebase-project",
+	"notionSource": "your-notion-data-source-id",
+	"workerOrigin": "https://narrator-notion-bridge.your-subdomain.workers.dev"
+}
