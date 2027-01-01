@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d1513" />
+    <link rel="icon" href="/narrator.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Narrator</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <img width="40" height="40" src="/narrator.svg" alt="" />Narrator
+    </header>
+    <main>
+      <section>
+        <svg class="art" viewBox="0 0 500 180" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#335b50" />
+              <stop offset="1" stop-color="#afc7a2" />
+            </linearGradient>
+            <linearGradient id="sun" x2="0" y2="1">
+              <stop stop-color="#fff5ce" />
+              <stop offset="1" stop-color="#fac892" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#sky)" d="M0 0H500V180H0Z" />
+          <circle cx="328" cy="93" r="52" fill="url(#sun)" />
+          <path fill="#749a83" d="M0 61Q91 38 187 97T363 107T500 82V180H0Z" />
+          <path fill="#486f62" d="M0 79Q110 61 238 122T500 94V180H0Z" />
+          <path fill="#294e44" d="M0 131Q133 98 226 137T500 100V180H0Z" />
+          <path
+            stroke="#203f36"
+            stroke-width="2"
+            fill="none"
+            stroke-linecap="round"
+            d="M150 59q7-2 12 4q3-7 11-8m19-20q5 0 8 4q3-5 8-5m-8 39q6-1 10 4q3-6 10-7"
+          />
+          <path fill="#162621" d="M0 110Q105 126 186 157T500 126V180H0Z" />
+        </svg>
+        <div class="copy">
+          <h1>Welcome to Narrator</h1>
+          <p id="status" role="status">
+            Sign in to access your AI Brief and Email News.
+          </p>
+          <button id="signin" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M22.6 12.25c0-.8-.07-1.57-.21-2.31H12v4.36h5.94a5.1 5.1 0 0 1-2.2 3.34v2.83h3.56c2.09-1.93 3.3-4.77 3.3-8.22Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.3-2.53l-3.56-2.83c-1 .66-2.27 1.05-3.74 1.05-2.89 0-5.34-1.95-6.21-4.58H2.1v2.91A11 11 0 0 0 12 23Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.79 14.11a6.7 6.7 0 0 1 0-4.22V6.98H2.1a11 11 0 0 0 0 10.04Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.31c1.62 0 3.06.56 4.2 1.65l3.15-3.15A10.55 10.55 0 0 0 12 1a11 11 0 0 0-9.9 5.98l3.69 2.91C6.66 7.26 9.11 5.31 12 5.31Z"
+              /></svg
+            >Sign in with Google
+          </button>
+          <button id="logout" hidden>Sign out</button>
+        </div>
+      </section>
+    </main>
+    <nav hidden aria-label="Sections">
+      <button>AI Brief</button><button>Email News</button>
+    </nav>
+    <main id="email" hidden>
+      <div class="mast">
+        <h1>Email News</h1>
+        <button id="check">Check Gmail</button>
+      </div>
+      <p role="status" id="mail-status"></p>
+      <div id="letters"></div>
+    </main>
+    <main id="brief" hidden>
+      <div class="mast">
+        <h1>AI Brief</h1>
+        <div class="controls">
+          <input type="date" id="day" aria-label="Brief date" /><button
+            id="refresh"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+      <p role="status" id="notice"></p>
+      <div id="stories"></div>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

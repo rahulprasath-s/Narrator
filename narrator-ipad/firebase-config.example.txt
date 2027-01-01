@@ -1,0 +1,6 @@
+const firebaseConfig = {
+  apiKey: "your-web-api-key",
+  authDomain: "your-firebase-project.firebaseapp.com",
+  projectId: "your-firebase-project",
+  appId: "your-web-app-id"
+};
