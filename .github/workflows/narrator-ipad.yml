@@ -1,0 +1,51 @@
+name: Build Narrator for iPad (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/narrator-flutter"
+          echo "$RUNNER_TEMP/narrator-flutter/bin" >> "$GITHUB_PATH"
+      - name: Check shared mobile app
+        run: |
+          flutter pub get
+          flutter analyze --no-pub lib test
+          flutter test --no-pub
+      - name: Build unsigned iOS release
+        run: flutter build ios --release --no-codesign --no-pub
+      - name: Verify iPad support and offline resources
+        run: |
+          cd build/ios/iphoneos
+          app=Runner.app
+          plutil -extract UIDeviceFamily json -o - "$app/Info.plist" | grep -q '2'
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = Narrator
+          lipo -verify_arch arm64 "$app/Runner"
+          test -f "$app/Frameworks/SherpaOnnxC.framework/SherpaOnnxC"
+          assets="$app/Frameworks/App.framework/flutter_assets/assets"
+          test -s "$assets/email_news_prompt.txt"
+          test -s "$assets/kitten-nano-en-v0_8-int8/model.int8.onnx"
+          for part in encoder decoder joiner; do
+            test -s "$assets/word-alignment/$part-epoch-99-avg-1.int8.onnx"
+          done
+          mkdir Payload
+          mv "$app" Payload/
+          ditto -c -k --keepParent Payload Narrator-iPad-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Narrator-iPad-unsigned
+          path: mobile/build/ios/iphoneos/Narrator-iPad-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

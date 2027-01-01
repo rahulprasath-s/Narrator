@@ -156,6 +156,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        centerTitle: false,
         titleSpacing: 20,
         title: Row(
           children: [
@@ -166,9 +167,14 @@ class _NarratorScreenState extends State<NarratorScreen> {
               excludeFromSemantics: true,
             ),
             const SizedBox(width: 11),
-            const Text(
-              'Narrator',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            const Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Narrator',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           ],
         ),
