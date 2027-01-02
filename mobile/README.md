@@ -18,9 +18,13 @@ flutter build apk --release --target-platform android-arm64
 
 The arm64 APK is at `mobile/build/app/outputs/flutter-apk/app-release.apk` relative to the repository root. For a connected phone, use `flutter devices` and `flutter run -d DEVICE_ID` instead.
 
-To build without installing Android Studio, enable Actions in your fork and manually run **Build Narrator APK**. Download and unzip the artifact from that run. The optional diagnostics variant installs alongside the standalone app.
+To build without Android Studio, configure signing below and run **Build Narrator APK** from main in GitHub Actions. Download and unzip the artifact from that run. The optional diagnostics variant installs alongside the standalone app.
 
-These builds use a debug signing key for sideloading. A new CI runner can generate a different key, preventing an in-place update. Uninstalling clears saved settings. Configure your own stable signing key and application ID before distributing builds.
+### Android release signing
+
+Local builds use a debug key. GitHub Actions signs the final APK with a persistent key and checks the package ID and certificate before uploading it. The signed app uses `com.example.narrator_mobile.release` and installs alongside older standalone builds. Enter your connections again and verify them before removing any older installation. Subsequent signed builds update the same app.
+
+For a fork, generate a private PKCS12 keystore with alias `narrator` and the same password for the key and store. Keep an encrypted backup outside the repository. Set the Actions secrets `NARRATOR_KEYSTORE_BASE64` (base64 of the keystore) and `NARRATOR_KEYSTORE_PASSWORD`. Set the Actions variable `NARRATOR_CERT_SHA256` to the lowercase SHA-256 digest of the DER certificate without colons. Keep the same key for every release.
 
 ## First launch
 

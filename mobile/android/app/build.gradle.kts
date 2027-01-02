@@ -33,9 +33,15 @@ android {
 
     buildTypes {
         release {
-            // Install the sideload build alongside the earlier Flutter demo.
-            applicationIdSuffix = if (diagnostics) ".diagnostics" else ".standalone"
-            // The first sideload build uses the runner's debug signing key.
+            // Keep local debug-signed APKs separate from CI release identities.
+            val production = providers.gradleProperty("narratorRelease").orNull == "true"
+            applicationIdSuffix = when {
+                production && diagnostics -> ".release.diagnostics"
+                production -> ".release"
+                diagnostics -> ".diagnostics"
+                else -> ".standalone"
+            }
+            // CI re-signs the intermediate APK after the Flutter build finishes.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

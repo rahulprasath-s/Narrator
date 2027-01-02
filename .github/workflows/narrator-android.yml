@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   apk:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -20,6 +21,8 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -38,15 +41,42 @@ jobs:
 
       - name: Analyze and build arm64 APK
         env:
+          ORG_GRADLE_PROJECT_narratorRelease: "true"
           ORG_GRADLE_PROJECT_narratorDiagnostics: ${{ inputs.diagnostics }}
         run: |
           flutter pub get
           flutter analyze lib
-          flutter build apk --release --target-platform android-arm64 --no-pub
+          flutter build apk --release --target-platform android-arm64 --no-pub --build-number="$GITHUB_RUN_NUMBER"
+
+      - name: Sign and verify Narrator
+        env:
+          KEYSTORE_DATA: ${{ secrets.NARRATOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NARRATOR_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.NARRATOR_CERT_SHA256 }}
+          EXPECTED_ID: com.example.narrator_mobile.release${{ inputs.diagnostics && '.diagnostics' || '' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          input=build/app/outputs/flutter-apk/app-release.apk
+          "$tools/aapt" dump badging "$input" > "$RUNNER_TEMP/package-info"
+          grep -F "package: name='$EXPECTED_ID'" "$RUNNER_TEMP/package-info"
+          key=$(mktemp "$RUNNER_TEMP/narrator.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_DATA" | base64 --decode > "$key"
+          unset KEYSTORE_DATA
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias narrator \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --out Narrator.apk "$input"
+          unset KEYSTORE_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs Narrator.apk | tee "$RUNNER_TEMP/signature"
+          test -n "$EXPECTED_CERT"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/signature"
+          shasum -a 256 Narrator.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.diagnostics && 'Narrator-Diagnostics-Android-arm64' || 'Narrator-Android-arm64' }}
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          path: mobile/Narrator.apk
           if-no-files-found: error
           retention-days: 7
