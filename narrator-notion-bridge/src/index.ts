@@ -1,3 +1,4 @@
+import { publicationResponse } from "./publications.ts";
 import { emailResponse } from "./mail.ts";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { getNewsForDate, saveReadingStatus } from "./notion-news.ts";
@@ -48,6 +49,9 @@ export default {
 
 		const { pathname } = new URL(request.url);
 		const headers = { "Cache-Control": "no-store" };
+		if (pathname === "/api/publications" || pathname === "/api/publications/summary") {
+			return publicationResponse(request, env);
+		}
 		const mail = /^\/api\/email\/newsletters(?:\/(\d+-\d+)\/summary)?$/.exec(pathname);
 		if (mail) {
 			if (request.method !== "POST") {

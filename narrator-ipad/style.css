@@ -112,7 +112,7 @@ header #logout {
   margin: 0;
 }
 #brief,
-#email {
+:is(#email, #editions) {
   width: min(830px, 100%);
   margin: 0 auto;
   display: block;
@@ -127,11 +127,11 @@ header #logout {
   justify-content: space-between;
 }
 #brief h1,
-#email h1 {
+:is(#email, #editions) h1 {
   font-size: clamp(48px, 7vw, 72px);
 }
 #brief p,
-#email p {
+:is(#email, #editions) p {
   max-width: none;
   margin: 16px 0;
 }
@@ -224,7 +224,7 @@ details a {
 
 nav {
   display: flex;
-  width: min(340px, 90%);
+  width: min(540px, 96%);
   margin: 0 auto;
   background: #162621;
   border: 1px solid #335044;
@@ -240,17 +240,17 @@ nav button:hover {
   background: #29473c;
 }
 nav button[aria-pressed="true"],
-#email button {
+:is(#email, #editions) button {
   background: #b7e0cb;
   color: #10251c;
 }
-#email button {
+:is(#email, #editions) button {
   width: auto;
   padding: 0 20px;
   min-height: 44px;
   margin: 0;
 }
-#email article {
+:is(#email, #editions) article {
   padding: 22px;
   border-radius: 18px;
   border: 1px solid #2f473e;
@@ -258,12 +258,37 @@ nav button[aria-pressed="true"],
   margin-bottom: 12px;
   overflow-wrap: anywhere;
 }
-#email h2 {
+:is(#email, #editions) h2 {
   font-size: 19px;
   margin: 8px 0 16px;
 }
-#email article div:not(:empty) {
+:is(#email, #editions) article div:not(:empty) {
   margin-top: 14px;
   line-height: 1.75;
   white-space: pre-line;
+}
+
+nav button {
+  flex: 1;
+  padding: 6px;
+  margin: 0;
+  font-size: clamp(13px, 2.4vw, 16px);
+}
+#editions a {
+  display: inline-block;
+  color: #b7e0cb;
+  margin-bottom: 16px;
+  text-underline-offset: 4px;
+}
+#editions textarea {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  min-height: 96px;
+  font: inherit;
+  color: inherit;
+  background: #0d1513;
+  border: 1px solid #335044;
+  border-radius: 12px;
+  margin: 0 0 16px;
 }

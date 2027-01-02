@@ -17,6 +17,7 @@ The iPad web app is text-only. There is also an [unsigned native iPad build](mob
 ## How it works
 
 - **AI Brief** shows ranked stories for a date. Expand a headline to read the saved summary and open the original source. Mark it **Read**, **Not yet**, **In progress**, or **Not interested**. Devices connected to the same Notion data source see the change when they refresh.
+- **AI Newsletters** loads the latest public editions from [TLDR AI](https://tldr.tech/ai/archives), [Superhuman AI](https://www.superhuman.ai/archive) and [The Neuron](https://www.theneurondaily.com/archive). [The Rundown AI](https://www.therundown.ai/feed) supplies an RSS preview. Open the original and paste its text to generate a full brief. No Gmail connection or newsletter subscription is needed.
 - **Email News** looks for supported newsletters in the last 14 days of your inbox. Choose **Generate brief** to send the selected newsletter to NVIDIA NIM. The inbox is opened read-only.
 - **Local speech** uses KittenTTS Nano. Android bundles the model. Mac Studio downloads it on first use. Fetching news and generating AI summaries still require internet access.
 
@@ -37,7 +38,7 @@ Use [AI-Daily-Brief](https://github.com/rahulprasath-s/AI-Daily-Brief) or popula
 
 Mac Studio reads credentials from a local [environment file](.env.example). Flutter stores them in device secure storage. The iPad web app keeps service credentials in Cloudflare Worker secrets and checks Firebase identity before serving private data. Anyone hosting their own instance should configure their own accounts.
 
-PDF extraction runs locally. Rewriting sends extracted text or pasted passages to NVIDIA. Email summarization sends the selected newsletter. Review generated content against its source. Keep credentials, private messages, and personal documents out of commits and issue reports.
+PDF extraction runs locally. Rewriting sends extracted text or pasted passages to NVIDIA. Choosing **Generate brief** sends the selected issue or pasted text to NVIDIA. The public reader uses up to 32,000 characters per issue. A publisher layout change or network failure can switch an issue to manual entry. Review generated content against its source. Keep credentials, private messages, and personal documents out of commits and issue reports.
 
 ## Development
 

@@ -61,9 +61,11 @@ Open your Worker address in Safari. Sign in, choose a date with stories and chec
 
 Use **Share → Add to Home Screen**, turn on **Open as Web App**, and tap **Add**. You may need to sign in again on first launch.
 
+**AI Newsletters** fetches public editions independently of Gmail. The Rundown AI offers a preview and an original link. Paste the article text if you want to generate its brief. Selecting a different publisher with a full issue lets you generate a brief directly.
+
 ## Local development
 
-Run `node --test narrator-ipad/preview-brief.test.js` from the repository root. For a live preview, set up the [Python environment and local credentials](../docs/mac.md) first, then run `npm --prefix narrator-ipad run dev`. The preview uses port 5173 and verifies ownership through your deployed Worker. It uses local credentials for data access and can write real Notion status changes.
+Run `node --test narrator-ipad/preview-brief.test.js` from the repository root. For a live preview, set up the [Python environment and local credentials](../docs/mac.md) first, then run `npm --prefix narrator-ipad run dev`. The preview uses port 5173 and verifies ownership through your deployed Worker. AI Newsletters runs on the deployed Worker even in preview. The local Gmail and Notion integrations use local credentials. Changing a reading status updates Notion.
 
 ## Troubleshooting
 

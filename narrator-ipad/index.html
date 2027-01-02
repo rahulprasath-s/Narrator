@@ -74,8 +74,17 @@
       </section>
     </main>
     <nav hidden aria-label="Sections">
-      <button>AI Brief</button><button>Email News</button>
+      <button>AI Brief</button><button>Email News</button
+      ><button>AI Newsletters</button>
     </nav>
+    <main id="editions" hidden>
+      <div class="mast">
+        <h1>AI Newsletters</h1>
+        <button id="refresh-editions">Refresh</button>
+      </div>
+      <p role="status" id="edition-status"></p>
+      <div id="issues"></div>
+    </main>
     <main id="email" hidden>
       <div class="mast">
         <h1>Email News</h1>

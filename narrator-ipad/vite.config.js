@@ -41,7 +41,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "^/api/session$": {
+      "^/api/(session|publications|publications/summary)$": {
         target: deployment().workerOrigin,
         changeOrigin: true,
         proxyTimeout: 15000,
