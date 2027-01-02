@@ -19,6 +19,7 @@ import {
   Mail,
   Menu,
   Newspaper,
+  Rss,
   Play,
   Plus,
   RotateCcw,
@@ -416,6 +417,18 @@ export default function App() {
             <Mail size={18} aria-hidden="true" />
             Email News
           </button>
+          <button
+            type="button"
+            className={`nav-item ${view === "publications" ? "active" : ""}`}
+            aria-current={view === "publications" ? "page" : undefined}
+            onClick={() => {
+              setView("publications");
+              setMobileNav(false);
+            }}
+          >
+            <Rss size={18} aria-hidden="true" />
+            AI Newsletters
+          </button>
         </nav>
         <div className="sidebar-divider" />
         <div className="recent-label">
@@ -483,7 +496,9 @@ export default function App() {
                   ? "AI Brief"
                   : view === "email"
                     ? "Email News"
-                    : "Your library"}
+                    : view === "publications"
+                      ? "AI Newsletters"
+                      : "Your library"}
             </strong>
           </div>
           <div className="topbar-actions">
@@ -889,7 +904,9 @@ export default function App() {
           ) : view === "news" ? (
             <NewsView />
           ) : view === "email" ? (
-            <EmailNewsView />
+            <EmailNewsView key="email" />
+          ) : view === "publications" ? (
+            <EmailNewsView key="public" publicIssues />
           ) : (
             <section className="library-view">
               <div className="eyebrow">GOOD IDEAS, WITHIN REACH</div>

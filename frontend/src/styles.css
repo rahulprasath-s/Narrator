@@ -2001,3 +2001,6 @@ textarea::placeholder {
 .voice-preview:hover:not(:disabled) {
   background: var(--tint);
 }
+
+.edition-link { color: inherit; margin-left: .7rem; text-decoration: underline; text-underline-offset: .2em; }
+.issue-paste { display: block; width: min(100%, 38rem); min-height: 5rem; resize: vertical; padding: 12px; margin-top: 12px; border: 1px solid currentColor; border-radius: 12px; color: inherit; background: transparent; font: inherit; }

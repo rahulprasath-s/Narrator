@@ -21,6 +21,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadF
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from publications import editions, SOURCES
 from pdf_parser import extract_pdf_text
 from notion_news import get_news_for_date, get_news_progress, update_reading_status
 from email_news import GmailConfigurationError, fetch_newsletters, summarize_newsletters
@@ -173,6 +174,12 @@ class ReadingStatusInput(BaseModel):
     status: Literal["READ", "NOT YET", "NOT INTERESTED", "In Progress"]
 
 
+class PublicIssue(BaseModel):
+    sender: str
+    subject: str = Field(max_length=300)
+    body: str = Field(min_length=1, max_length=32000)
+
+
 class NewsletterFetchInput(BaseModel):
     limit: int = Field(default=3, ge=1, le=8)
 
@@ -217,6 +224,18 @@ def create_app(manager=None, speech_manager=None):
             raise HTTPException(400, "Please refresh the studio to start a session.")
         return value
 
+    @app.get("/api/publications")
+    def public_issues(x_narrator_session: str = Header(default="")):
+        session_id(x_narrator_session)
+        return {"newsletters": editions()}
+
+    @app.post("/api/publications/summary")
+    def public_summary(payload: PublicIssue, x_narrator_session: str = Header(default="")):
+        session_id(x_narrator_session)
+        if payload.sender not in SOURCES or not payload.body.strip():
+            raise HTTPException(400, "Choose an issue and provide its text.")
+        return generate_newsletter_script([payload.model_dump()])
+
     @app.post("/api/email/newsletters")
     def email_newsletters(payload: NewsletterFetchInput, x_narrator_session: str = Header(default="")):
         session = session_id(x_narrator_session)
@@ -251,8 +270,11 @@ def create_app(manager=None, speech_manager=None):
         selected = sorted(set(payload.selected))
         if any(index < 0 or index >= len(newsletters) for index in selected):
             raise HTTPException(400, "Select newsletters from the current batch.")
+        return generate_newsletter_script([newsletters[index] for index in selected])
+
+    def generate_newsletter_script(items):
         try:
-            script = summarize_newsletters([newsletters[index] for index in selected])
+            script = summarize_newsletters(items)
         except NimConfigurationError as error:
             raise HTTPException(503, str(error)) from error
         except NimTimeoutError as error:
