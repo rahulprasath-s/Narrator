@@ -204,6 +204,10 @@ class _NarratorScreenState extends State<NarratorScreen> {
             selectedIcon: Icon(Icons.mail),
             label: 'Email News',
           ),
+          NavigationDestination(
+            icon: Icon(Icons.rss_feed),
+            label: 'AI Newsletters',
+          ),
         ],
       ),
       body: SafeArea(
@@ -218,6 +222,7 @@ class _NarratorScreenState extends State<NarratorScreen> {
               children: [
                 buildBrief(context),
                 EmailNewsScreen(onOpenSettings: openSettings),
+                PublicNewsScreen(openLink: widget.openLink),
               ],
             ),
           ),

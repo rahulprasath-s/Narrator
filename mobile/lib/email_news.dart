@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'device_services.dart';
 import 'narrator_theme.dart';
 import 'speech.dart';
+import 'publications.dart';
 
 const _senders = {
   'superhumancode@news.codenewsletter.ai',
@@ -215,10 +216,76 @@ class _EmailNewsScreenState extends State<EmailNewsScreen> {
   }
 }
 
+class PublicNewsScreen extends StatefulWidget {
+  const PublicNewsScreen({required this.openLink, super.key});
+  final Future<bool> Function(Uri) openLink;
+  @override
+  State<PublicNewsScreen> createState() => _PublicNewsScreenState();
+}
+
+class _PublicNewsScreenState extends State<PublicNewsScreen> {
+  Future<List<Edition>>? issues;
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Edition>>(
+    future: issues,
+    builder: (context, snapshot) {
+      final loading = snapshot.connectionState == ConnectionState.waiting;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+        children: [
+          NarratorHero(
+            title: 'AI Newsletters',
+            icon: Icons.rss_feed,
+            child: OutlinedButton.icon(
+              onPressed: loading
+                  ? null
+                  : () => setState(() => issues = fetchEditions()),
+              icon: const Icon(Icons.refresh),
+              label: Text(issues == null ? 'Load latest issues' : 'Refresh'),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'TLDR AI · The Rundown AI · Superhuman AI · The Neuron\n\nNo Gmail connection needed. Generate brief sends the selected text to NVIDIA NIM.',
+            ),
+          ),
+          if (loading)
+            const Center(child: CircularProgressIndicator())
+          else if (snapshot.hasError)
+            const Text('Could not load editions. Try again.')
+          else
+            for (final issue in snapshot.data ?? const <Edition>[])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _NewsletterCard(
+                  key: ValueKey(issue.url),
+                  newsletter: (
+                    sender: issue.sender,
+                    subject: issue.subject,
+                    body: issue.body,
+                  ),
+                  issue: issue,
+                  openLink: widget.openLink,
+                ),
+              ),
+        ],
+      );
+    },
+  );
+}
+
 class _NewsletterCard extends StatefulWidget {
-  const _NewsletterCard({required this.newsletter, super.key});
+  const _NewsletterCard({
+    required this.newsletter,
+    this.issue,
+    this.openLink,
+    super.key,
+  });
 
   final _Newsletter newsletter;
+  final Edition? issue;
+  final Future<bool> Function(Uri)? openLink;
 
   @override
   State<_NewsletterCard> createState() => _NewsletterCardState();
@@ -228,6 +295,17 @@ class _NewsletterCardState extends State<_NewsletterCard> {
   String? script;
   String? error;
   bool generating = false;
+  String pasted = '';
+  Future<void> openOriginal() async {
+    try {
+      if (await widget.openLink!(widget.issue!.url)) return;
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this issue.')),
+      );
+    }
+  }
 
   Future<void> generate() async {
     setState(() {
@@ -239,7 +317,7 @@ class _NewsletterCardState extends State<_NewsletterCard> {
       final result = await generateEmailBrief(
         item.sender,
         item.subject,
-        item.body,
+        item.body.isEmpty ? pasted : item.body,
       );
       if (mounted) setState(() => script = result);
     } catch (failure) {
@@ -271,11 +349,35 @@ class _NewsletterCardState extends State<_NewsletterCard> {
             style: const TextStyle(color: narratorMuted),
           ),
           const SizedBox(height: 12),
+          if (widget.issue case final issue?) ...[
+            TextButton.icon(
+              onPressed: openOriginal,
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Open original'),
+            ),
+            if (issue.preview.isNotEmpty) Text(issue.preview),
+            if (issue.body.isEmpty && script == null)
+              TextField(
+                enabled: !generating,
+                minLines: 2,
+                maxLines: 6,
+                maxLength: 32000,
+                decoration: const InputDecoration(
+                  hintText: 'Preview only. Paste the full issue to summarize.',
+                ),
+                onChanged: (text) => setState(() => pasted = text),
+              ),
+            const SizedBox(height: 10),
+          ],
           if (script case final result?) ...[
             SpeechButton(text: result, showTranscript: true),
           ] else
             FilledButton(
-              onPressed: generating ? null : generate,
+              onPressed:
+                  generating ||
+                      (widget.newsletter.body.isEmpty && pasted.trim().isEmpty)
+                  ? null
+                  : generate,
               child: Text(generating ? 'Generating…' : 'Generate brief'),
             ),
           if (error case final message?) ...[

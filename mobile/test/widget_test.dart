@@ -99,6 +99,9 @@ void main() {
         await tester.tap(find.text('Email News'));
         await tester.pumpAndSettle();
         expect(find.text('Check Gmail'), findsOneWidget);
+        await tester.tap(find.text('AI Newsletters'));
+        await tester.pumpAndSettle();
+        expect(find.text('Load latest issues'), findsOneWidget);
       },
     );
   }

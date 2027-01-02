@@ -2,6 +2,8 @@
 
 The Flutter app reads AI Brief from Notion, fetches newsletters over Gmail IMAP and sends a selected issue to NVIDIA NIM for summarization. KittenTTS Nano and the word alignment model run on the device. Tap a word to move playback to that point. Timing is approximate.
 
+Open **AI Newsletters → Load latest issues** to read public issues without Gmail. Tap **Open original** for the publisher page. If a card has only a preview, paste the issue text before choosing **Generate brief**. The resulting script supports local playback.
+
 ## Build the APK
 
 Use a Flutter SDK with Dart 3.14 or compatible, a JDK and the Android SDK. The [Android workflow](../.github/workflows/narrator-android.yml) pins the toolchain used by CI. From the repository root, run
